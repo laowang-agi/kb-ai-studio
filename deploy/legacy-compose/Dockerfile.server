@@ -1,0 +1,189 @@
+ARG OSSLSIGNCODE_VERSION=2.13
+ARG OSSLSIGNCODE_COMMIT=97a9ade6ec71c4dd41e199079643465af3ee6096
+
+FROM nvcr.io/nvidia/pytorch:25.03-py3 AS osslsigncode-builder
+
+ARG OSSLSIGNCODE_VERSION
+ARG OSSLSIGNCODE_COMMIT
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        build-essential \
+        ca-certificates \
+        cmake \
+        git \
+        libcurl4-openssl-dev \
+        libssl-dev \
+        zlib1g-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN git init /tmp/osslsigncode \
+    && git -C /tmp/osslsigncode remote add origin https://github.com/mtrojnar/osslsigncode.git \
+    && git -C /tmp/osslsigncode fetch --depth 1 origin "${OSSLSIGNCODE_COMMIT}" \
+    && git -C /tmp/osslsigncode checkout --detach FETCH_HEAD \
+    && test "$(git -C /tmp/osslsigncode rev-parse HEAD)" = "${OSSLSIGNCODE_COMMIT}" \
+    && cmake -S /tmp/osslsigncode -B /tmp/osslsigncode/build \
+        -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_INSTALL_PREFIX=/opt/osslsigncode \
+    && cmake --build /tmp/osslsigncode/build --parallel \
+    && cmake --install /tmp/osslsigncode/build \
+    && /opt/osslsigncode/bin/osslsigncode --version 2>&1 \
+        | grep -E "osslsigncode[[:space:]]+${OSSLSIGNCODE_VERSION}([[:space:],]|$)"
+
+FROM nvcr.io/nvidia/pytorch:25.03-py3
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PIP_CONSTRAINT=/tmp/empty-pip-constraints.txt \
+    PLAYWRIGHT_BROWSERS_PATH=/app/ms-playwright \
+    PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONPATH=/app/backend
+
+WORKDIR /app
+
+RUN printf '' > /tmp/empty-pip-constraints.txt \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends \
+        build-essential \
+        ca-certificates \
+        curl \
+        ffmpeg \
+        fonts-noto-cjk \
+        fonts-wqy-zenhei \
+        git \
+        git-lfs \
+        libgl1 \
+        libglib2.0-0 \
+        libgomp1 \
+        libsm6 \
+        libxext6 \
+        libxrender1 \
+        python3-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN python -m pip install --upgrade pip setuptools wheel \
+    && python -m pip install --index-url https://download.pytorch.org/whl/cu128 \
+        torch==2.8.0+cu128 \
+        torchaudio==2.8.0+cu128 \
+        torchvision==0.23.0+cu128
+
+COPY backend/requirements.lock.txt /tmp/requirements.lock.txt
+
+RUN python - <<'PY'
+from pathlib import Path
+
+source = Path("/tmp/requirements.lock.txt")
+target = Path("/tmp/requirements.deploy.txt")
+
+skip_names = {
+    "onnxruntime",
+    "onnxruntime-gpu",
+    "opencv",
+    "opencv-python",
+    "opencv-python-headless",
+    "torch",
+    "torchaudio",
+    "torchvision",
+    "tensorrt",
+    "typeguard",
+    "nvidia-pyindex",
+    "pyreadline3",
+    "win32-setctime",
+    "win32_setctime",
+}
+
+lines: list[str] = []
+for raw in source.read_text(encoding="utf-8").splitlines():
+    line = raw.strip()
+    if not line or line.startswith("#"):
+        continue
+    normalized = line.lower().replace("_", "-")
+    name = normalized.split("==", 1)[0].split("@", 1)[0].strip()
+    if " @ file:///" in normalized:
+        continue
+    if name in skip_names:
+        continue
+    lines.append(line)
+
+target.write_text("\n".join(dict.fromkeys(lines)) + "\n", encoding="utf-8")
+print(target.read_text(encoding="utf-8"))
+PY
+
+RUN python -m pip install -r /tmp/requirements.deploy.txt \
+    && python -m pip uninstall -y opencv opencv-python opencv-python-headless \
+    && rm -rf /usr/local/lib/python3.12/dist-packages/cv2 \
+        /usr/local/lib/python3.12/dist-packages/opencv-*.dist-info \
+        /usr/local/lib/python3.12/dist-packages/opencv_python-*.dist-info \
+        /usr/local/lib/python3.12/dist-packages/opencv_python_headless-*.dist-info \
+        /usr/local/lib/python3.12/dist-packages/opencv_python.libs \
+        /usr/local/lib/python3.12/dist-packages/opencv_python_headless.libs \
+    && python -m pip install --no-deps opencv-python-headless==4.12.0.88 \
+    && python -m pip uninstall -y onnxruntime onnxruntime-gpu \
+    && python -m pip install --no-deps onnxruntime-gpu==1.21.0
+
+# Keep the browser in a fixed image path so every API/worker container sees the
+# same executable.  This layer is cached with the locked Python dependencies,
+# and the read/execute permissions also keep it usable if a service later runs
+# as a non-root user.
+RUN python -m playwright install --with-deps chromium \
+    && python - <<'PY'
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+with sync_playwright() as playwright:
+    executable = Path(playwright.chromium.executable_path)
+    if not executable.is_file():
+        raise RuntimeError(f"Playwright Chromium was not installed: {executable}")
+PY
+RUN chmod -R a+rX "${PLAYWRIGHT_BROWSERS_PATH}"
+
+ARG INSTALL_INDEXTTS2_VLLM=false
+
+RUN if [ "${INSTALL_INDEXTTS2_VLLM}" = "true" ]; then \
+        python -m pip install \
+            "protobuf>=5.29.6,!=6.30.*,!=6.31.*,!=6.32.*,!=6.33.0.*,!=6.33.1.*,!=6.33.2.*,!=6.33.3.*,!=6.33.4.*" \
+            "vllm==0.16.0" \
+        && python -m pip install --no-deps \
+            "argbind==0.3.9" \
+            "descript-audiotools==0.7.2" \
+            "flatten-dict==0.5.0" \
+            "julius==0.2.8" \
+            "markdown2==2.5.5" \
+            "pyloudnorm==0.2.0" \
+            "pystoi==0.4.1" \
+            "randomname==0.2.1" \
+            "torch-stoi==0.2.3" \
+        && python -m pip uninstall -y flash-attn \
+        && python -m pip install --force-reinstall "numpy<2"; \
+    fi
+
+RUN mkdir -p /app/backend /app/frontend-b/dist
+
+WORKDIR /app/backend
+
+ENV APP_SERVE_FRONTEND=true \
+    APP_FRONTEND_DIST=/app/frontend-b/dist \
+    APP_DATA_DIR=/app/backend/data \
+    APP_DB_PATH=/app/backend/data/app.db \
+    HF_HOME=/app/backend/data/hf \
+    MODELSCOPE_CACHE=/app/backend/data/modelscope \
+    TRANSFORMERS_CACHE=/app/backend/data/hf/transformers \
+    TORCH_HOME=/app/backend/data/torch \
+    MPLCONFIGDIR=/app/backend/data/matplotlib
+
+ARG OSSLSIGNCODE_VERSION
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends osslsigncode \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=osslsigncode-builder /opt/osslsigncode/bin/osslsigncode /usr/local/bin/osslsigncode
+
+RUN osslsigncode --version 2>&1 \
+    | grep -E "osslsigncode[[:space:]]+${OSSLSIGNCODE_VERSION}([[:space:],]|$)"
+
+EXPOSE 8777
+
+CMD ["python", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8777"]

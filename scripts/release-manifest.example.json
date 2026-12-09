@@ -1,0 +1,41 @@
+{
+  "version": "1.6.0",
+  "display_version": "kb-口播-1.6.0",
+  "title": "统一版本与桌面自动更新",
+  "summary": "网页与桌面端共享更新日志；桌面壳有原生变更时才下发安装包。",
+  "channel": "stable",
+  "update_policy": "optional",
+  "min_supported_desktop_version": "",
+  "force_after": "",
+  "force_scope": "local_features",
+  "staging_percentage": 0,
+  "contains_desktop_update": true,
+  "desktop_signature_mode": "detached_ed25519",
+  "entries": [
+    {
+      "section_title": "功能更新",
+      "section_type": "feature",
+      "scope": "all",
+      "title": "统一版本与更新日志",
+      "detail": "网页端和 PC 桌面端共用同一份版本记录，后台可手动管理并保留发布审计。"
+    },
+    {
+      "section_title": "桌面端",
+      "section_type": "feature",
+      "scope": "desktop",
+      "title": "应用内自动更新",
+      "detail": "支持可选、推荐、强制、灰度、暂停及很老版本直接升级到最新版。"
+    }
+  ],
+  "desktop_artifact": {
+    "desktop_version": "1.6.0",
+    "platform": "windows",
+    "architecture": "x64",
+    "installer_path": "KB-AI-Desktop-Setup-1.6.0.exe",
+    "installer_url": "/downloads/desktop/windows/update/KB-AI-Desktop-Setup-1.6.0.exe",
+    "blockmap_path": "KB-AI-Desktop-Setup-1.6.0.exe.blockmap",
+    "blockmap_url": "/downloads/desktop/windows/update/KB-AI-Desktop-Setup-1.6.0.exe.blockmap",
+    "metadata_path": "latest-1.6.0.yml.candidate",
+    "metadata_url": "/downloads/desktop/windows/update/latest-1.6.0.yml.candidate"
+  }
+}

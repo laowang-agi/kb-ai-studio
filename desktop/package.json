@@ -1,0 +1,220 @@
+{
+  "name": "kb-ai-desktop",
+  "version": "1.6.0",
+  "private": true,
+  "description": "KB-AI desktop shell with local auto publishing",
+  "main": "src/main.js",
+  "scripts": {
+    "dev": "electron .",
+    "test": "node --test test/*.test.js",
+    "generate:update-key": "node scripts/generateUpdateSigningKey.js",
+    "sign:update-manifest": "node scripts/signUpdateManifest.js",
+    "verify:update-manifest": "node scripts/verifySignedUpdateManifest.js",
+    "build:agent": "npm run build:agent:win",
+    "build:agent:win": "python -m PyInstaller --noconfirm --onefile --clean --name desktop_publish --paths ../backend --paths ../backend/libs --hidden-import app.services.publish_account_service --hidden-import cryptography.fernet --hidden-import PIL.Image --hidden-import numpy --hidden-import playwright.async_api --hidden-import playwright.sync_api --hidden-import loguru --hidden-import cv2 --hidden-import requests publish_agent/desktop_publish.py --distpath publish_agent/dist/win-x64 --workpath publish_agent/build/win-x64 --specpath publish_agent",
+    "build:agent:mac": "node scripts/buildMacAgent.js",
+    "prepare:browser:mac": "node scripts/prepareMacBrowser.js",
+    "build:runtime:mac": "node scripts/prepareMacRuntime.js",
+    "generate:icon:mac": "node scripts/generateMacIcon.js",
+    "pack": "npm run pack:win",
+    "pack:win": "npm run build:agent:win && electron-builder --win --x64 --dir",
+    "pack:mac": "npm run generate:icon:mac && npm run build:runtime:mac && electron-builder --mac --arm64 --dir",
+    "dist": "npm run dist:win",
+    "dist:win": "npm run build:agent:win && electron-builder --win --x64",
+    "dist:mac": "npm run generate:icon:mac && npm run build:runtime:mac && electron-builder --mac --arm64",
+    "oneclick:mac": "bash scripts/build_mac_oneclick.sh",
+    "oneclick:win": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build_win_oneclick.ps1"
+  },
+  "dependencies": {
+    "electron-updater": "6.8.9"
+  },
+  "devDependencies": {
+    "electron": "^33.3.1",
+    "electron-builder": "^25.1.8",
+    "pe-library": "0.4.1",
+    "resedit": "1.7.2"
+  },
+  "build": {
+    "appId": "com.kbai.desktop",
+    "productName": "KB-口播系统",
+    "electronUpdaterCompatibility": ">=2.16",
+    "afterPack": "scripts/editExecutableResources.js",
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "win": {
+      "artifactName": "KB-AI-Desktop-Setup-${version}.${ext}",
+      "icon": "src/assets/app-icon.ico",
+      "target": [
+        "nsis",
+        "zip"
+      ],
+      "signAndEditExecutable": false,
+      "publish": [
+        {
+          "provider": "generic",
+          "url": "https://your-domain.example:10443/downloads/desktop/windows/update/"
+        }
+      ],
+      "extraResources": [
+        {
+          "from": "publish_agent/desktop_publish.py",
+          "to": "publish_agent/desktop_publish.py"
+        },
+        {
+          "from": "publish_agent/local_qr_login.py",
+          "to": "publish_agent/local_qr_login.py"
+        },
+        {
+          "from": "publish_agent/dist/win-x64/desktop_publish.exe",
+          "to": "publish_agent/desktop_publish.exe"
+        },
+        {
+          "from": "../backend/libs/social_upload",
+          "to": "backend/libs/social_upload",
+          "filter": [
+            "**/*",
+            "!cookies",
+            "!cookies/**",
+            "!**/cookies",
+            "!**/cookies/**",
+            "!**/cookiesFile",
+            "!**/cookiesFile/**",
+            "!screenshots",
+            "!screenshots/**",
+            "!**/screenshots",
+            "!**/screenshots/**",
+            "!accounts.json",
+            "!**/account.json",
+            "!**/accounts.json",
+            "!**/*cookie*.json",
+            "!**/.env",
+            "!**/.env.*",
+            "!**/*.db",
+            "!**/*.sqlite",
+            "!**/*.sqlite3",
+            "!**/*.pem",
+            "!**/*.key",
+            "!**/*.pfx",
+            "!**/*.p12",
+            "!**/*.wav",
+            "!**/*.mp3",
+            "!**/*.mp4",
+            "!**/*.mov",
+            "!**/*.mkv",
+            "!**/*.avi",
+            "!temp_gradio",
+            "!temp_gradio/**",
+            "!**/*.log",
+            "!**/__pycache__",
+            "!**/__pycache__/**",
+            "!**/__pycache__/**/*.pyc",
+            "!**/*.pyc",
+            "!**/*.pyo"
+          ]
+        }
+      ]
+    },
+    "mac": {
+      "artifactName": "KB-AI-Desktop-${version}-mac-${arch}.${ext}",
+      "icon": "src/assets/app-icon.icns",
+      "category": "public.app-category.video",
+      "minimumSystemVersion": "12.0",
+      "identity": null,
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false,
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "arm64"
+          ]
+        }
+      ],
+      "publish": [
+        {
+          "provider": "generic",
+          "url": "https://your-domain.example:10443/downloads/desktop/macos/arm64/update/"
+        }
+      ],
+      "extraResources": [
+        {
+          "from": "publish_agent/dist/mac-arm64/desktop_publish",
+          "to": "publish_agent/desktop_publish"
+        },
+        {
+          "from": "publish_agent/runtime/ms-playwright",
+          "to": "playwright-browsers"
+        },
+        {
+          "from": "../backend/libs/social_upload",
+          "to": "backend/libs/social_upload",
+          "filter": [
+            "**/*",
+            "!third_party/playwright",
+            "!third_party/playwright/**",
+            "!third_party/chromium-with-codecs/**/*",
+            "!cookies",
+            "!cookies/**",
+            "!**/cookies",
+            "!**/cookies/**",
+            "!**/cookiesFile",
+            "!**/cookiesFile/**",
+            "!screenshots",
+            "!screenshots/**",
+            "!**/screenshots",
+            "!**/screenshots/**",
+            "!accounts.json",
+            "!**/account.json",
+            "!**/accounts.json",
+            "!**/*cookie*.json",
+            "!**/.env",
+            "!**/.env.*",
+            "!**/*.db",
+            "!**/*.sqlite",
+            "!**/*.sqlite3",
+            "!**/*.pem",
+            "!**/*.key",
+            "!**/*.pfx",
+            "!**/*.p12",
+            "!**/*.wav",
+            "!**/*.mp3",
+            "!**/*.mp4",
+            "!**/*.mov",
+            "!**/*.mkv",
+            "!**/*.avi",
+            "!temp_gradio",
+            "!temp_gradio/**",
+            "!**/*.log",
+            "!**/__pycache__",
+            "!**/__pycache__/**",
+            "!**/__pycache__/**/*.pyc",
+            "!**/*.pyc",
+            "!**/*.pyo"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": false,
+      "allowToChangeInstallationDirectory": true,
+      "packElevateHelper": false,
+      "installerIcon": "src/assets/app-icon.ico",
+      "uninstallerIcon": "src/assets/app-icon.ico",
+      "installerHeaderIcon": "src/assets/app-icon.ico",
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false
+    }
+  }
+}

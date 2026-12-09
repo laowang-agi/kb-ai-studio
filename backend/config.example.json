@@ -1,0 +1,10 @@
+{
+  "llm_api_key": "",
+  "llm_base_url": "https://api.deepseek.com",
+  "selected_model": "deepseek-v4-pro",
+  "deepseek_pip_match_model": "deepseek-v4-flash",
+  "material_api_platform": "youyun",
+  "material_api_key": "",
+  "youyun_api_key": "",
+  "youyun_vision_model": "glm-5.3-flash"
+}

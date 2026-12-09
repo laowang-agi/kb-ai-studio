@@ -1,0 +1,56 @@
+# Optional override for fast server-side code updates.
+#
+# Use with docker-compose.release.yml:
+#   docker compose -f deploy/legacy-compose/docker-compose.release.yml -f deploy/legacy-compose/docker-compose.code-mount.yml up -d --no-build
+# Use with docker-compose.server.yml when deploying a tree mounted from the host:
+#   docker compose -f deploy/legacy-compose/docker-compose.server.yml -f deploy/legacy-compose/docker-compose.code-mount.yml up -d --no-build
+#
+# The base image still provides the Python/Node/CUDA runtime, bundled models, and
+# TensorRT engines. This override bind-mounts the release source tree from the
+# host so frontend/backend code changes can be synced without rebuilding the
+# large app image.
+
+x-kb-ai-code-mounts: &kb-ai-code-mounts
+  - ${KB_AI_APP_ROOT:-/opt/kb-ai/app}/backend/app:/app/backend/app
+  - ${KB_AI_APP_ROOT:-/opt/kb-ai/app}/backend/routes:/app/backend/routes
+  - ${KB_AI_APP_ROOT:-/opt/kb-ai/app}/backend/scripts:/app/backend/scripts
+  - ${KB_AI_APP_ROOT:-/opt/kb-ai/app}/backend/libs:/app/backend/libs
+  - ${KB_AI_APP_ROOT:-/opt/kb-ai/app}/backend/__init__.py:/app/backend/__init__.py:ro
+  - ${KB_AI_APP_ROOT:-/opt/kb-ai/app}/frontend-b/dist:/app/frontend-b/dist:ro
+  - ${KB_AI_APP_ROOT:-/opt/kb-ai/app}/CHANGELOG.md:/app/CHANGELOG.md:ro
+
+services:
+  kb-ai-hf-renderer:
+    volumes:
+      - ${KB_AI_APP_ROOT:-/opt/kb-ai/app}/hyperframes-renderer/src:/app/hyperframes-renderer/src:ro
+      - ${KB_AI_APP_ROOT:-/opt/kb-ai/app}/hyperframes-renderer/scripts:/app/hyperframes-renderer/scripts:ro
+      - ${KB_AI_APP_ROOT:-/opt/kb-ai/app}/backend/libs/assets/font:/app/backend/libs/assets/font:ro
+      - /opt/kb-ai/runtime/data:/app/backend/data
+
+  kb-ai-hf-caption-renderer:
+    volumes:
+      - ${KB_AI_APP_ROOT:-/opt/kb-ai/app}/hyperframes-renderer/src:/app/hyperframes-renderer/src:ro
+      - ${KB_AI_APP_ROOT:-/opt/kb-ai/app}/hyperframes-renderer/scripts:/app/hyperframes-renderer/scripts:ro
+      - ${KB_AI_APP_ROOT:-/opt/kb-ai/app}/backend/libs/assets/font:/app/backend/libs/assets/font:ro
+      - /opt/kb-ai/runtime/data:/app/backend/data
+
+  kb-ai:
+    volumes: *kb-ai-code-mounts
+
+  kb-ai-worker-gpu-0-1:
+    volumes: *kb-ai-code-mounts
+
+  kb-ai-worker-gpu-0-2:
+    volumes: *kb-ai-code-mounts
+
+  kb-ai-worker-cpu:
+    volumes: *kb-ai-code-mounts
+
+  kb-ai-worker-subtitle:
+    volumes: *kb-ai-code-mounts
+
+  kb-ai-worker-content-safety:
+    volumes: *kb-ai-code-mounts
+
+  kb-ai-worker-io:
+    volumes: *kb-ai-code-mounts
