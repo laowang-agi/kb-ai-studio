@@ -1,0 +1,11 @@
+*
+!backend/
+!backend/requirements.lock.txt
+!backend/libs/
+!backend/libs/**
+!backend/models/
+!backend/models/**
+backend/**/__pycache__/
+backend/**/*.pyc
+**/.env
+**/.env.*

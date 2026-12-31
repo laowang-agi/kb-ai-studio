@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:;" />
+  <title>连接口播系统服务器 — KB-口播系统</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg-from: #f8fafc;
+      --bg-to: #eef2ff;
+      --card-bg: #ffffff;
+      --border: #e2e8f0;
+      --text-main: #0f172a;
+      --text-sub: #475569;
+      --text-muted: #94a3b8;
+      --brand: #7c3aed;
+      --brand-hover: #6d28d9;
+      --brand-soft: #f5f3ff;
+      --brand-border: #ddd6fe;
+      --ok-bg: #ecfdf5;
+      --ok-text: #047857;
+      --err-bg: #fff1f2;
+      --err-border: #fecdd3;
+      --err-text: #be123c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 28px;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top left, var(--bg-to), var(--bg-from) 60%);
+      color: var(--text-main);
+    }
+    .card {
+      width: 100%;
+      max-width: 560px;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 32px 34px;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.08);
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .logo {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      object-fit: cover;
+      box-shadow: 0 6px 16px rgba(124, 58, 237, 0.18);
+    }
+    .title-group h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+    .title-group p {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--text-sub);
+    }
+    .banner {
+      display: none;
+      margin: 0 0 18px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      font-size: 13px;
+      line-height: 1.55;
+    }
+    .banner.error {
+      display: block;
+      background: var(--err-bg);
+      border: 1px solid var(--err-border);
+      color: var(--err-text);
+    }
+    .banner.ok {
+      display: block;
+      background: var(--ok-bg);
+      border: 1px solid #a7f3d0;
+      color: var(--ok-text);
+    }
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: var(--text-main);
+    }
+    .input-wrap {
+      display: flex;
+      gap: 10px;
+    }
+    input[type="text"] {
+      flex: 1;
+      height: 44px;
+      padding: 0 14px;
+      font-size: 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      outline: none;
+      color: var(--text-main);
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    input[type="text"]:focus {
+      border-color: var(--brand);
+      box-shadow: 0 0 0 4px rgba(124, 58, 237, 0.12);
+    }
+    .presets {
+      margin-top: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .preset-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+    .chip {
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--text-sub);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .chip:hover {
+      border-color: var(--brand-border);
+      background: var(--brand-soft);
+      color: var(--brand);
+    }
+    .actions {
+      margin-top: 22px;
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+    }
+    .btn {
+      height: 42px;
+      padding: 0 18px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      border: none;
+      transition: all 0.15s;
+    }
+    .btn-primary {
+      background: var(--brand);
+      color: #ffffff;
+      box-shadow: 0 6px 16px rgba(124, 58, 237, 0.22);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--brand-hover);
+      transform: translateY(-1px);
+    }
+    .btn-secondary {
+      background: #f1f5f9;
+      color: var(--text-sub);
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background: #e2e8f0;
+      color: var(--text-main);
+    }
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+    .tips {
+      margin-top: 22px;
+      padding: 14px 16px;
+      border-radius: 16px;
+      background: var(--brand-soft);
+      border: 1px solid var(--brand-border);
+      font-size: 12.5px;
+      line-height: 1.65;
+      color: #4c1d95;
+    }
+    .tips strong {
+      font-weight: 800;
+    }
+    .footer-meta {
+      margin-top: 16px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="header">
+      <img class="logo" src="./assets/app-icon-128.png" alt="KB-口播系统" />
+      <div class="title-group">
+        <h1>连接口播系统服务器</h1>
+        <p>填写你部署的云端 GPU 或本机口播工作台地址，即可启用桌面本机扫码与一键多平台发布</p>
+      </div>
+    </div>
+
+    <div id="banner" class="banner" role="alert"></div>
+
+    <form id="connect-form">
+      <label for="server-url">口播工作台地址（含端口号）</label>
+      <div class="input-wrap">
+        <input
+          id="server-url"
+          type="text"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="例如 http://服务器公网IP:8777 或 http://127.0.0.1:8777"
+        />
+      </div>
+
+      <div id="presets" class="presets">
+        <span class="preset-label">快捷填入：</span>
+        <button type="button" class="chip" data-url="http://127.0.0.1:8777">本机默认 (127.0.0.1:8777)</button>
+      </div>
+
+      <div class="actions">
+        <button type="button" id="back-btn" class="btn btn-secondary" style="display: none;">返回当前工作台</button>
+        <button type="button" id="probe-btn" class="btn btn-secondary">仅测试连通性</button>
+        <button type="submit" id="save-btn" class="btn btn-primary">测试并进入工作台</button>
+      </div>
+    </form>
+
+    <div class="tips">
+      <strong>适用全部三种部署方案：</strong><br />
+      1. <strong>优云智算 / 云主机 / Docker 服务器</strong>：填写浏览器打开工作台时的完整地址（例如 <code>http://公网IP:8777</code> 或 AutoDL 自定义服务地址）。<br />
+      2. <strong>本机显卡独立运行</strong>：直接点击上方「本机默认 (127.0.0.1:8777)」。<br />
+      3. 进入工作台后，随时可通过顶部菜单「服务器 → 切换口播服务器地址」或快捷键 <strong id="shortcut-hint">Ctrl+Shift+S</strong> 切换其他机器。
+    </div>
+
+    <div class="footer-meta">
+      <span id="version-text">KB-口播系统 桌面客户端</span>
+      <span id="current-source">本地安全存储</span>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const bridge = window.kbServerSetup
+      const input = document.getElementById('server-url')
+      const banner = document.getElementById('banner')
+      const presets = document.getElementById('presets')
+      const probeBtn = document.getElementById('probe-btn')
+      const saveBtn = document.getElementById('save-btn')
+      const backBtn = document.getElementById('back-btn')
+      const form = document.getElementById('connect-form')
+      const versionText = document.getElementById('version-text')
+      const currentSource = document.getElementById('current-source')
+      const shortcutHint = document.getElementById('shortcut-hint')
+
+      const params = new URLSearchParams(window.location.search)
+      const reason = params.get('reason') || ''
+      const failedUrl = params.get('failedUrl') || ''
+      let activeConnectedUrl = ''
+
+      function showBanner(kind, text) {
+        if (!text) {
+          banner.className = 'banner'
+          banner.textContent = ''
+          return
+        }
+        banner.className = 'banner ' + kind
+        banner.textContent = text
+      }
+
+      function setBusy(busy) {
+        probeBtn.disabled = busy
+        saveBtn.disabled = busy
+        backBtn.disabled = busy
+        input.disabled = busy
+      }
+
+      function addChip(url, label) {
+        const btn = document.createElement('button')
+        btn.type = 'button'
+        btn.className = 'chip'
+        btn.dataset.url = url
+        btn.textContent = label || url
+        presets.appendChild(btn)
+      }
+
+      presets.addEventListener('click', (event) => {
+        const target = event.target.closest('button[data-url]')
+        if (!target) return
+        input.value = target.dataset.url
+        input.focus()
+      })
+
+      async function init() {
+        if (!bridge) {
+          showBanner('error', '桌面配置桥接未就绪，请重启桌面客户端。')
+          return
+        }
+        const info = await bridge.getServerConfig()
+        if (info.platform === 'darwin') {
+          shortcutHint.textContent = '⌘ + Shift + S'
+        }
+        if (info.version) {
+          versionText.textContent = 'KB-口播系统 桌面客户端 v' + info.version
+        }
+        if (info.lockedByEnv) {
+          currentSource.textContent = '当前由环境变量 KB_DESKTOP_REMOTE_URL 指定'
+        }
+        input.value = failedUrl || info.url || 'http://127.0.0.1:8777'
+
+        if (Array.isArray(info.recentUrls)) {
+          for (const item of info.recentUrls) {
+            if (item && item !== 'http://127.0.0.1:8777') {
+              addChip(item, item)
+            }
+          }
+        }
+
+        if (reason === 'unreachable') {
+          showBanner(
+            'error',
+            '暂时无法连接到 ' + (failedUrl || info.url) + '。请确认云端或本机口播服务已启动，或填写新的服务器 IP 与端口。',
+          )
+        } else if (reason === 'switch' && info.url) {
+          activeConnectedUrl = info.url
+          backBtn.style.display = 'inline-block'
+        }
+        input.focus()
+        input.select()
+      }
+
+      probeBtn.addEventListener('click', async () => {
+        if (!bridge) return
+        setBusy(true)
+        showBanner('ok', '正在测试服务器连通性，请稍候…')
+        try {
+          const result = await bridge.probeServerUrl(input.value)
+          if (result?.ok) {
+            input.value = result.url
+            showBanner('ok', '连接成功：已检测到运行中的口播系统服务（' + result.url + '）。')
+          } else {
+            showBanner('error', result?.message || '连接失败，请检查服务器地址与端口。')
+          }
+        } catch (err) {
+          showBanner('error', err?.message || '测试连接时出现异常。')
+        } finally {
+          setBusy(false)
+        }
+      })
+
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault()
+        if (!bridge) return
+        setBusy(true)
+        showBanner('ok', '正在连接并校验口播系统服务器…')
+        try {
+          const result = await bridge.saveAndOpenServerUrl(input.value)
+          if (!result?.ok) {
+            showBanner('error', result?.message || '无法连接该服务器，请核对地址与端口后重试。')
+            setBusy(false)
+          }
+        } catch (err) {
+          showBanner('error', err?.message || '保存服务器地址失败。')
+          setBusy(false)
+        }
+      })
+
+      backBtn.addEventListener('click', async () => {
+        if (!bridge || !activeConnectedUrl) return
+        setBusy(true)
+        await bridge.openCurrentServerUrl()
+      })
+
+      void init()
+    })()
+  </script>
+</body>
+</html>

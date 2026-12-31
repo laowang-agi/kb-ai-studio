@@ -1,0 +1,133 @@
+import { StrictMode, useState } from 'react'
+import { createRoot } from 'react-dom/client'
+
+import '@fortawesome/fontawesome-free/css/all.min.css'
+import '../../src/index.css'
+
+import type { SubtitleTemplateStyle } from '../../src/api/subtitleTemplate'
+import SubtitleStyleSettingsPanel from '../../src/features/subtitle/SubtitleStyleSettingsPanel'
+import {
+  HyperframesCaptionInteractionOverlay,
+} from '../../src/features/subtitle/SubtitleTemplatePreviewCard'
+import type { HyperframesCaptionBounds } from '../../src/features/subtitle/hyperframesCaptionBounds'
+import { DEFAULT_SUBTITLE_STYLE } from '../../src/features/subtitle/subtitleShared'
+
+const COMPOSITION_WIDTH = 1080
+const COMPOSITION_HEIGHT = 1920
+const SCREEN_SCALE = 0.25
+
+declare global {
+  interface Window {
+    __subtitleVisualBaselineHarness: {
+      setAngle: (angle: number) => void
+    }
+  }
+}
+
+window.__subtitleVisualBaselineHarness = {
+  setAngle: () => {},
+}
+
+const BASELINE_BOUNDS: HyperframesCaptionBounds = {
+  main: {
+    x: 216,
+    y: 885,
+    width: 648,
+    height: 150,
+    anchorX: 540,
+    anchorY: 960,
+    layoutWidth: 648,
+    layoutHeight: 150,
+    xShiftPercent: -50,
+    yShiftPercent: -50,
+    angle: 0,
+  },
+  title: null,
+}
+
+function SubtitleSettingsFixture({ variant }: { variant: 'workflow' | 'template' }) {
+  const [activeTab, setActiveTab] = useState<'basic' | 'title' | 'highlight'>('basic')
+  const [style, setStyle] = useState<SubtitleTemplateStyle>({ ...DEFAULT_SUBTITLE_STYLE })
+  const updateStyle = (field: string, value: unknown) => {
+    setStyle((current) => ({ ...current, [field]: value }))
+  }
+  const applyUpdates = (updates: Partial<SubtitleTemplateStyle>) => {
+    setStyle((current) => ({ ...current, ...updates }))
+  }
+  return (
+    <section
+      className={`subtitle-settings-section subtitle-settings-${variant}`}
+      data-hf-subtitle-settings-harness={variant}
+      data-hf-active-tab={activeTab}
+    >
+      <h2>{variant} b9 subtitle settings</h2>
+      <div className={`subtitle-settings-body subtitle-settings-body-${variant}`}>
+        <SubtitleStyleSettingsPanel
+          style={style}
+          fontList={[]}
+          activeTab={activeTab}
+          onTabChange={setActiveTab}
+          updateDraftStyleInfo={updateStyle}
+          applyDraftStyleUpdates={applyUpdates}
+        />
+      </div>
+    </section>
+  )
+}
+
+function BaselineOverlayFixture() {
+  const [angle, setAngle] = useState(0)
+  window.__subtitleVisualBaselineHarness.setAngle = setAngle
+  const bounds: HyperframesCaptionBounds = {
+    ...BASELINE_BOUNDS,
+    main: BASELINE_BOUNDS.main ? { ...BASELINE_BOUNDS.main, angle } : null,
+  }
+  return (
+    <section data-hf-baseline-overlay-harness>
+      <h2>b9 actual caption overlay</h2>
+      <div className="baseline-overlay-viewport" data-hf-baseline-overlay-viewport>
+        <HyperframesCaptionInteractionOverlay
+          bounds={bounds}
+          style={{ ...DEFAULT_SUBTITLE_STYLE, margin_lr: 216, position_x: 0, position_y: 0, angle }}
+          interactive
+          activeLayer="main"
+          renderWidth={COMPOSITION_WIDTH}
+          renderHeight={COMPOSITION_HEIGHT}
+        />
+      </div>
+    </section>
+  )
+}
+
+function App() {
+  return (
+    <main>
+      <SubtitleSettingsFixture variant="workflow" />
+      <SubtitleSettingsFixture variant="template" />
+      <BaselineOverlayFixture />
+    </main>
+  )
+}
+
+const style = document.createElement('style')
+style.textContent = `
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-width: 1024px; min-height: 720px; background: #111827; color: #e5e7eb; font-family: system-ui, sans-serif; }
+  main { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 32px; padding: 24px; }
+  section { width: 280px; }
+  h2 { height: 22px; margin: 0 0 8px; font-size: 13px; }
+  .baseline-overlay-viewport { position: relative; width: ${COMPOSITION_WIDTH * SCREEN_SCALE}px; height: ${COMPOSITION_HEIGHT * SCREEN_SCALE}px; overflow: visible; background: #030712; box-shadow: 0 0 0 1px #374151; }
+  .subtitle-settings-section { color: #111827; }
+  .subtitle-settings-workflow { width: 392px; }
+  .subtitle-settings-template { width: 520px; }
+  .subtitle-settings-body { overflow: visible; border: 1px solid #e2e8f0; background: #ffffff; }
+  .subtitle-settings-body-workflow { padding: 12px 16px; }
+  .subtitle-settings-body-template { padding: 20px; }
+`
+document.head.append(style)
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <App />
+  </StrictMode>,
+)

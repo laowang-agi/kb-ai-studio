@@ -1,0 +1,18 @@
+# Documentation example only. Do not deploy before every referenced engine
+# exists inside both GPU-1 worker containers.
+
+x-sm89-trt-env: &sm89-trt-env
+  LIP_SYNC_TRT_ENGINE_PATH: /app/backend/models/sm89/dinet_v1_from_dlp_fp16.engine
+  LIP_SYNC_TRT_METADATA_PATH: /app/backend/models/sm89/dinet_v1_from_dlp.metadata.npz
+  SUPER_RES_TRT_ENGINE_PATH: /app/backend/models/sm89/GNv1.4_fp32.engine
+  LIP_SYNC_TRT_STRICT: "true"
+  SUPER_RES_TRT_STRICT: "true"
+
+services:
+  kb-ai-worker-gpu-1-1:
+    environment:
+      <<: *sm89-trt-env
+
+  kb-ai-worker-gpu-1-2:
+    environment:
+      <<: *sm89-trt-env

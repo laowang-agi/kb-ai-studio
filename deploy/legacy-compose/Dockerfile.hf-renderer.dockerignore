@@ -1,0 +1,12 @@
+*
+!hyperframes-renderer/
+!hyperframes-renderer/package*.json
+!hyperframes-renderer/src/
+!hyperframes-renderer/src/**
+!hyperframes-renderer/scripts/
+!hyperframes-renderer/scripts/**
+!backend/
+!backend/libs/
+!backend/libs/assets/
+!backend/libs/assets/font/
+!backend/libs/assets/font/**

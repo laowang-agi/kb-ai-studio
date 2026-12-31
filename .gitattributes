@@ -1,0 +1,3 @@
+desktop/scripts/*.plist text eol=lf
+desktop/scripts/*.sh text eol=lf
+desktop/scripts/*.ps1 text eol=crlf

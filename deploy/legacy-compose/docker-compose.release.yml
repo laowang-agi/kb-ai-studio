@@ -1,0 +1,280 @@
+x-kb-ai-env: &kb-ai-env
+  TZ: ${TZ:-Asia/Shanghai}
+  APP_SERVE_FRONTEND: "true"
+  APP_FRONTEND_DIST: /app/frontend-b/dist
+  APP_DATA_DIR: /app/backend/data
+  APP_DB_PATH: /app/backend/data/app.db
+  APP_TASK_RESET_INCOMPLETE_ON_START: "false"
+  APP_TASK_MAX_ATTEMPTS: "2"
+  APP_TASK_LEASE_SECONDS: ${APP_TASK_LEASE_SECONDS:-900}
+  APP_SQLITE_BUSY_TIMEOUT_MS: ${APP_SQLITE_BUSY_TIMEOUT_MS:-30000}
+  APP_ENABLE_STRESS_TASKS: ${APP_ENABLE_STRESS_TASKS:-false}
+  APP_AUTH_REQUIRED: ${APP_AUTH_REQUIRED:-true}
+  APP_AUTH_COOKIE_SECURE: "true"
+  APP_LEGAL_AGREEMENT_VERSION: ${APP_LEGAL_AGREEMENT_VERSION:-kb-ai-legal-v1}
+  APP_ADMIN_USERNAME: ${APP_ADMIN_USERNAME:-}
+  APP_ADMIN_PASSWORD: ${APP_ADMIN_PASSWORD:-}
+  APP_ADMIN_RESET_PASSWORD: ${APP_ADMIN_RESET_PASSWORD:-false}
+  APP_AUTH_SESSION_DAYS: ${APP_AUTH_SESSION_DAYS:-30}
+  APP_SINGLE_ACTIVE_SESSION: ${APP_SINGLE_ACTIVE_SESSION:-0}
+  APP_ENCRYPTION_KEY: ${APP_ENCRYPTION_KEY:-}
+  APP_ENV: ${APP_ENV:-production}
+  APP_DESKTOP_RELEASE_DIR: ${APP_DESKTOP_RELEASE_DIR:-/app/backend/desktop-releases}
+  APP_DESKTOP_RELEASE_URL_PREFIX: ${APP_DESKTOP_RELEASE_URL_PREFIX:-/downloads/desktop/windows/update}
+  APP_DESKTOP_MACOS_ARM64_RELEASE_DIR: ${APP_DESKTOP_MACOS_ARM64_RELEASE_DIR:-/app/backend/desktop-releases-macos-arm64}
+  APP_DESKTOP_MACOS_ARM64_RELEASE_URL_PREFIX: ${APP_DESKTOP_MACOS_ARM64_RELEASE_URL_PREFIX:-/downloads/desktop/macos/arm64}
+  APP_DESKTOP_MACOS_ARM64_DOWNLOAD_URL: ${APP_DESKTOP_MACOS_ARM64_DOWNLOAD_URL:-}
+  APP_DESKTOP_RELEASE_TRUST_MODE: ${APP_DESKTOP_RELEASE_TRUST_MODE:-authenticode}
+  APP_DESKTOP_UPDATE_PUBLIC_KEYS_JSON: '${APP_DESKTOP_UPDATE_PUBLIC_KEYS_JSON:-{}}'
+  APP_DESKTOP_EVENT_RATE_LIMIT_PER_MINUTE: ${APP_DESKTOP_EVENT_RATE_LIMIT_PER_MINUTE:-120}
+  APP_DESKTOP_REQUIRE_CODE_SIGNATURE: ${APP_DESKTOP_REQUIRE_CODE_SIGNATURE:-true}
+  APP_DESKTOP_SIGNATURE_CA_FILE: ${APP_DESKTOP_SIGNATURE_CA_FILE:-/etc/ssl/certs/ca-certificates.crt}
+  APP_DESKTOP_EXPECTED_SIGNER_SUBJECT: ${APP_DESKTOP_EXPECTED_SIGNER_SUBJECT:-}
+  APP_DESKTOP_EXPECTED_SIGNER_SHA1: ${APP_DESKTOP_EXPECTED_SIGNER_SHA1:-}
+  APP_DESKTOP_EVENT_HMAC_KEY: ${APP_DESKTOP_EVENT_HMAC_KEY:-}
+  APP_RELEASE_AUTOMATION_TOKEN: ${APP_RELEASE_AUTOMATION_TOKEN:-}
+  DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+  YOUYUN_API_KEY: ${YOUYUN_API_KEY:-}
+  APP_DOUYIN_CREDENTIAL_ENABLED: ${APP_DOUYIN_CREDENTIAL_ENABLED:-true}
+  APP_DOUYIN_CREDENTIAL_TTL_SECONDS: ${APP_DOUYIN_CREDENTIAL_TTL_SECONDS:-43200}
+  APP_DOUYIN_CREDENTIAL_MINT_TIMEOUT_MS: ${APP_DOUYIN_CREDENTIAL_MINT_TIMEOUT_MS:-45000}
+  APP_DOUYIN_CREDENTIAL_SETTLE_MS: ${APP_DOUYIN_CREDENTIAL_SETTLE_MS:-9000}
+  APP_DOUYIN_CREDENTIAL_HEADLESS: ${APP_DOUYIN_CREDENTIAL_HEADLESS:-true}
+  APP_ENABLE_AUTO_PUBLISH: ${APP_ENABLE_AUTO_PUBLISH:-false}
+  HF_RENDERER_URL: ${HF_RENDERER_URL:-http://kb-ai-hf-renderer:8847}
+  PROJECT_CLEANUP_ENABLED: ${PROJECT_CLEANUP_ENABLED:-false}
+  PROJECT_CLEANUP_RETENTION_DAYS: ${PROJECT_CLEANUP_RETENTION_DAYS:-7}
+  PROJECT_CLEANUP_MODE: ${PROJECT_CLEANUP_MODE:-compact}
+  PROJECT_CLEANUP_INTERVAL_HOURS: ${PROJECT_CLEANUP_INTERVAL_HOURS:-24}
+  PROJECT_CLEANUP_STARTUP_DELAY_SECONDS: ${PROJECT_CLEANUP_STARTUP_DELAY_SECONDS:-60}
+  PROJECT_CLEANUP_API_APPLY_ENABLED: ${PROJECT_CLEANUP_API_APPLY_ENABLED:-false}
+  CONTENT_SAFETY_ENABLED: ${CONTENT_SAFETY_ENABLED:-true}
+  CONTENT_SAFETY_MODEL: ${CONTENT_SAFETY_MODEL:-Freepik/nsfw_image_detector}
+  CONTENT_SAFETY_MODEL_REVISION: ${CONTENT_SAFETY_MODEL_REVISION:-15b85477e4fd2000db76ae9aae0f89a72f95e2e3}
+  CONTENT_SAFETY_DEVICE: ${CONTENT_SAFETY_DEVICE:-cpu}
+  CONTENT_SAFETY_GPU_IDLE_RELEASE_SECONDS: ${CONTENT_SAFETY_GPU_IDLE_RELEASE_SECONDS:-120}
+  CONTENT_SAFETY_THRESHOLD: ${CONTENT_SAFETY_THRESHOLD:-0.024}
+  CONTENT_SAFETY_CONFIRMATION_MODEL: ${CONTENT_SAFETY_CONFIRMATION_MODEL:-Falconsai/nsfw_image_detection}
+  CONTENT_SAFETY_CONFIRMATION_REVISION: ${CONTENT_SAFETY_CONFIRMATION_REVISION:-04367978d3474804ab1a00a9bd6548b741764069}
+  CONTENT_SAFETY_CONFIRMATION_THRESHOLD: ${CONTENT_SAFETY_CONFIRMATION_THRESHOLD:-0.5}
+  CONTENT_SAFETY_CONFIRMATION_BATCH_SIZE: ${CONTENT_SAFETY_CONFIRMATION_BATCH_SIZE:-8}
+  CONTENT_SAFETY_SHORT_MAX_SECONDS: ${CONTENT_SAFETY_SHORT_MAX_SECONDS:-30}
+  CONTENT_SAFETY_MEDIUM_MAX_SECONDS: ${CONTENT_SAFETY_MEDIUM_MAX_SECONDS:-180}
+  CONTENT_SAFETY_SHORT_FRAMES: ${CONTENT_SAFETY_SHORT_FRAMES:-5}
+  CONTENT_SAFETY_MEDIUM_FRAMES: ${CONTENT_SAFETY_MEDIUM_FRAMES:-8}
+  CONTENT_SAFETY_LONG_FRAMES: ${CONTENT_SAFETY_LONG_FRAMES:-12}
+  CONTENT_SAFETY_BATCH_SIZE: ${CONTENT_SAFETY_BATCH_SIZE:-8}
+  APP_GPU_SLOT_MODE: sqlite
+  APP_GPU_SLOTS_PER_DEVICE: ${APP_GPU_SLOTS_PER_DEVICE:-2}
+  APP_GPU_SLOT_LEASE_SECONDS: ${APP_GPU_SLOT_LEASE_SECONDS:-900}
+  # Verify release across the worker process and spawned inference children.
+  # A failed verification hard-exits only that worker so Docker can recreate it.
+  APP_GPU_IDLE_RESIDUAL_ALLOWANCE_MB: ${APP_GPU_IDLE_RESIDUAL_ALLOWANCE_MB:-1024}
+  APP_GPU_RELEASE_VERIFY_SAMPLES: ${APP_GPU_RELEASE_VERIFY_SAMPLES:-3}
+  APP_GPU_RELEASE_VERIFY_INTERVAL_SECONDS: ${APP_GPU_RELEASE_VERIFY_INTERVAL_SECONDS:-0.25}
+  APP_GPU_RELEASE_HARD_TIMEOUT_SECONDS: ${APP_GPU_RELEASE_HARD_TIMEOUT_SECONDS:-45}
+  APP_GPU_WORKER_DRAINING_LEASE_SECONDS: ${APP_GPU_WORKER_DRAINING_LEASE_SECONDS:-15}
+  APP_GPU_WORKER_RESTART_GRACE_SECONDS: ${APP_GPU_WORKER_RESTART_GRACE_SECONDS:-2}
+  APP_LIP_SYNC_RESERVE_MB: ${APP_LIP_SYNC_RESERVE_MB:-4096}
+  APP_GPU_MIN_FREE_MB: ${APP_GPU_MIN_FREE_MB:-3072}
+  APP_LIP_SYNC_RESIDENCY_LEASE_SECONDS: ${APP_LIP_SYNC_RESIDENCY_LEASE_SECONDS:-90}
+  CORS_ALLOW_ORIGINS: ${CORS_ALLOW_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
+  NVIDIA_DRIVER_CAPABILITIES: compute,utility,video
+  LIP_SYNC_CUDNN_ENABLED: "false"
+  LIP_SYNC_TRT_ENABLED: ${LIP_SYNC_TRT_ENABLED:-true}
+  LIP_SYNC_TRT_STRICT: ${LIP_SYNC_TRT_STRICT:-true}
+  LIP_SYNC_TRT_MODEL_DIR: ${LIP_SYNC_TRT_MODEL_DIR:-/app/backend/models}
+  LIP_SYNC_TRT_ENGINE_PATH: ${LIP_SYNC_TRT_ENGINE_PATH:-/app/backend/models/dinet_v1_from_dlp_fp16.engine}
+  LIP_SYNC_TRT_METADATA_PATH: ${LIP_SYNC_TRT_METADATA_PATH:-/app/backend/models/dinet_v1_from_dlp.metadata.npz}
+  LIP_SYNC_TRT_MAX_BATCH: ${LIP_SYNC_TRT_MAX_BATCH:-16}
+  LIP_SYNC_TRT_OPT_BATCH: ${LIP_SYNC_TRT_OPT_BATCH:-8}
+  LIP_SYNC_TRT_WORKSPACE_GB: ${LIP_SYNC_TRT_WORKSPACE_GB:-2}
+  LIP_SYNC_BLEND_DYNAMIC: ${LIP_SYNC_BLEND_DYNAMIC:-lmk}
+  LIP_SYNC_XSEG_MODEL_PATH: ${LIP_SYNC_XSEG_MODEL_PATH:-/app/backend/models/XSeg_256.npy}
+  LIP_SYNC_OCCLUSION_ENABLED: ${LIP_SYNC_OCCLUSION_ENABLED:-false}
+  LIP_SYNC_MOUTH_HIDDEN_THRESHOLD: ${LIP_SYNC_MOUTH_HIDDEN_THRESHOLD:-0.45}
+  LIP_SYNC_MOUTH_VISIBLE_THRESHOLD: ${LIP_SYNC_MOUTH_VISIBLE_THRESHOLD:-0.75}
+  LIP_SYNC_FACE_VISIBLE_THRESHOLD: ${LIP_SYNC_FACE_VISIBLE_THRESHOLD:-0.60}
+  LIP_SYNC_PARTIAL_OCCLUSION_SKIP: ${LIP_SYNC_PARTIAL_OCCLUSION_SKIP:-true}
+  LIP_SYNC_OCCLUSION_RESUME_THRESHOLD: ${LIP_SYNC_OCCLUSION_RESUME_THRESHOLD:-0.85}
+  LIP_SYNC_OCCLUSION_HOLD_FRAMES: ${LIP_SYNC_OCCLUSION_HOLD_FRAMES:-8}
+  LIP_SYNC_OCCLUSION_RESUME_STABLE_FRAMES: ${LIP_SYNC_OCCLUSION_RESUME_STABLE_FRAMES:-4}
+  LIP_SYNC_OCCLUSION_FADE_IN_FRAMES: ${LIP_SYNC_OCCLUSION_FADE_IN_FRAMES:-6}
+  LIP_SYNC_OCCLUSION_FADE_OUT_FRAMES: ${LIP_SYNC_OCCLUSION_FADE_OUT_FRAMES:-4}
+  LIP_SYNC_OCCLUSION_MIN_INFER_ALPHA: ${LIP_SYNC_OCCLUSION_MIN_INFER_ALPHA:-0.05}
+  LIP_SYNC_OCCLUSION_GUARD_PIXELS: ${LIP_SYNC_OCCLUSION_GUARD_PIXELS:-8}
+  SUPER_RES_TRT_ENABLED: ${SUPER_RES_TRT_ENABLED:-true}
+  SUPER_RES_TRT_STRICT: ${SUPER_RES_TRT_STRICT:-true}
+  SUPER_RES_TRT_MODEL_DIR: ${SUPER_RES_TRT_MODEL_DIR:-/app/backend/models}
+  SUPER_RES_TRT_ENGINE_PATH: ${SUPER_RES_TRT_ENGINE_PATH:-/app/backend/models/GNv1.4_fp32.engine}
+  SUPER_RES_TRT_WORKSPACE_GB: ${SUPER_RES_TRT_WORKSPACE_GB:-2}
+  SUPER_RES_FALLBACK_PROVIDER: ${SUPER_RES_FALLBACK_PROVIDER:-gpu}
+  LD_LIBRARY_PATH: "/usr/local/lib/python3.12/dist-packages/nvidia/cudnn/lib:/usr/local/lib/python3.12/dist-packages/nvidia/cublas/lib:/usr/local/lib/python3.12/dist-packages/torch/lib:/usr/local/lib/python3.12/dist-packages/torch_tensorrt/lib:/usr/local/cuda/compat/lib:/usr/local/nvidia/lib:/usr/local/nvidia/lib64"
+  PYTHONUNBUFFERED: "1"
+  HF_HOME: /app/backend/data/hf
+  MODELSCOPE_CACHE: /app/backend/data/modelscope
+  TRANSFORMERS_CACHE: /app/backend/data/hf/transformers
+  TORCH_HOME: /app/backend/data/torch
+  MPLCONFIGDIR: /app/backend/data/matplotlib
+  INDEXTTS2_USE_VLLM: ${INDEXTTS2_USE_VLLM:-false}
+  INDEXTTS2_VLLM_MODEL_DIR: ${INDEXTTS2_VLLM_MODEL_DIR:-/app/backend/libs/voicevloning/indextts2/checkpoints_vllm/IndexTTS-2-vLLM}
+  INDEXTTS2_VLLM_GPU_MEMORY_UTILIZATION: ${INDEXTTS2_VLLM_GPU_MEMORY_UTILIZATION:-0.25}
+  INDEXTTS2_VLLM_QWENEMO_GPU_MEMORY_UTILIZATION: ${INDEXTTS2_VLLM_QWENEMO_GPU_MEMORY_UTILIZATION:-0.10}
+  INDEXTTS2_VLLM_FP16: ${INDEXTTS2_VLLM_FP16:-false}
+  VLLM_WORKER_MULTIPROC_METHOD: ${VLLM_WORKER_MULTIPROC_METHOD:-spawn}
+
+x-kb-ai-volumes: &kb-ai-volumes
+  - /opt/kb-ai/runtime/data:/app/backend/data
+  - /opt/kb-ai/runtime/logs:/app/backend/logs
+  - /opt/kb-ai/runtime/downloads:/app/backend/downloads
+  - /opt/kb-ai/runtime/public-downloads/desktop/update:/app/backend/desktop-releases:ro
+  - /opt/kb-ai/runtime/public-downloads/desktop/macos/arm64:/app/backend/desktop-releases-macos-arm64:ro
+  - /opt/kb-ai/runtime/temp_audio:/app/backend/temp_audio
+  - /opt/kb-ai/runtime/temp_gradio:/app/backend/temp_gradio
+  - /opt/kb-ai/runtime/temp_uploads:/app/backend/temp_uploads
+  - /opt/kb-ai/runtime/results:/app/backend/results
+
+x-kb-ai-service: &kb-ai-service
+  image: kb-ai/app:latest
+  restart: unless-stopped
+  init: true
+  environment:
+    <<: *kb-ai-env
+  shm_size: "8gb"
+  volumes: *kb-ai-volumes
+
+services:
+  kb-ai-hf-renderer:
+    build:
+      context: ../..
+      dockerfile: deploy/legacy-compose/Dockerfile.hf-renderer
+    image: kb-ai/hf-renderer:latest
+    container_name: kb-ai-hf-renderer
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ:-Asia/Shanghai}
+      HF_RENDERER_PORT: "8847"
+      HF_RENDERER_DATA_ROOT: /app/backend/data
+      HF_RENDERER_FONT_ROOT: /app/backend/libs/assets/font
+      HF_RENDERER_MAX_CONCURRENT: ${HF_RENDERER_MAX_CONCURRENT:-1}
+      HF_RENDER_TIMEOUT_MS: ${HF_RENDER_TIMEOUT_MS:-180000}
+      HF_CAPTION_RENDER_TIMEOUT_MS: ${HF_CAPTION_RENDER_TIMEOUT_MS:-600000}
+      PUPPETEER_EXECUTABLE_PATH: /usr/local/bin/kb-playwright-chromium
+      PUPPETEER_SKIP_DOWNLOAD: "true"
+    shm_size: "2gb"
+    security_opt:
+      - seccomp=unconfined
+    volumes: *kb-ai-volumes
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8847/health >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+  kb-ai:
+    <<: *kb-ai-service
+    build:
+      context: ../..
+      dockerfile: deploy/legacy-compose/Dockerfile.app
+      args:
+        RUNTIME_IMAGE: kb-ai/runtime:latest
+    container_name: kb-ai
+    ports:
+      - "127.0.0.1:8777:8777"
+    environment:
+      <<: *kb-ai-env
+      APP_TASK_EXECUTION_MODE: queue
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8777/health >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+
+  kb-ai-worker-gpu-0-1:
+    <<: *kb-ai-service
+    container_name: kb-ai-worker-gpu-0-1
+    depends_on:
+      kb-ai:
+        condition: service_healthy
+    command: ["python", "-m", "app.worker", "--queues", "gpu", "--concurrency", "1"]
+    environment:
+      <<: *kb-ai-env
+      APP_TASK_EXECUTION_MODE: worker
+      APP_WORKER_ID: gpu-0-1
+      APP_GPU_INDEX: "0"
+      CUDA_VISIBLE_DEVICES: "0"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: ["0"]
+              capabilities: [gpu]
+
+  kb-ai-worker-gpu-0-2:
+    <<: *kb-ai-service
+    container_name: kb-ai-worker-gpu-0-2
+    depends_on:
+      kb-ai:
+        condition: service_healthy
+    command: ["python", "-m", "app.worker", "--queues", "gpu", "--concurrency", "1"]
+    environment:
+      <<: *kb-ai-env
+      APP_TASK_EXECUTION_MODE: worker
+      APP_WORKER_ID: gpu-0-2
+      APP_GPU_INDEX: "0"
+      CUDA_VISIBLE_DEVICES: "0"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: ["0"]
+              capabilities: [gpu]
+
+  kb-ai-worker-cpu:
+    <<: *kb-ai-service
+    container_name: kb-ai-worker-cpu
+    depends_on:
+      kb-ai:
+        condition: service_healthy
+    command: ["python", "-m", "app.worker", "--queues", "cpu", "--concurrency", "2"]
+    environment:
+      <<: *kb-ai-env
+      APP_TASK_EXECUTION_MODE: worker
+      APP_WORKER_ID: cpu-1
+
+  kb-ai-worker-content-safety:
+    <<: *kb-ai-service
+    container_name: kb-ai-worker-content-safety
+    depends_on:
+      kb-ai:
+        condition: service_healthy
+    command: ["python", "-m", "app.worker", "--queues", "content_safety", "--concurrency", "1"]
+    environment:
+      <<: *kb-ai-env
+      APP_TASK_EXECUTION_MODE: worker
+      APP_WORKER_ID: content-safety-1
+      APP_GPU_INDEX: "0"
+      CUDA_VISIBLE_DEVICES: "0"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: ["0"]
+              capabilities: [gpu]
+
+  kb-ai-worker-io:
+    <<: *kb-ai-service
+    container_name: kb-ai-worker-io
+    depends_on:
+      kb-ai:
+        condition: service_healthy
+    command: ["python", "-m", "app.worker", "--queues", "io", "--concurrency", "4"]
+    environment:
+      <<: *kb-ai-env
+      APP_TASK_EXECUTION_MODE: worker
+      APP_WORKER_ID: io-1

@@ -1,0 +1,49 @@
+FROM kb-ai/app:latest AS kb-ai-browser
+
+FROM node:24-bookworm-slim
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    NODE_ENV=production \
+    PUPPETEER_SKIP_DOWNLOAD=true \
+    PUPPETEER_EXECUTABLE_PATH=/usr/local/bin/kb-playwright-chromium \
+    HF_RENDERER_PORT=8847 \
+    HF_RENDERER_DATA_ROOT=/app/backend/data \
+    HF_RENDERER_FONT_ROOT=/app/backend/libs/assets/font
+
+RUN if [ -f /etc/apt/sources.list.d/debian.sources ]; then \
+        sed -i \
+          -e 's|http://deb.debian.org/debian|http://mirrors.aliyun.com/debian|g' \
+          -e 's|http://deb.debian.org/debian-security|http://mirrors.aliyun.com/debian-security|g' \
+          /etc/apt/sources.list.d/debian.sources; \
+    fi \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends \
+        ca-certificates \
+        chromium \
+        curl \
+        dumb-init \
+        ffmpeg \
+        fontconfig \
+        fonts-noto-cjk \
+        fonts-wqy-zenhei \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app/hyperframes-renderer
+
+COPY hyperframes-renderer/package*.json ./
+RUN npm ci --omit=dev
+
+COPY hyperframes-renderer/src ./src
+COPY hyperframes-renderer/scripts ./scripts
+COPY --from=kb-ai-browser /app/ms-playwright /ms-playwright
+RUN chrome_path="$(find /ms-playwright -path '*/chrome-linux/chrome' | head -n 1)" \
+    && test -n "$chrome_path" \
+    && ln -sf "$chrome_path" /usr/local/bin/kb-playwright-chromium
+COPY backend/libs/assets/font /app/backend/libs/assets/font
+COPY backend/libs/assets/font /usr/local/share/fonts/kb-ai
+RUN fc-cache -f
+
+EXPOSE 8847
+
+ENTRYPOINT ["dumb-init", "--"]
+CMD ["npm", "start"]

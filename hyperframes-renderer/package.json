@@ -1,0 +1,45 @@
+{
+  "name": "kb-ai-hyperframes-renderer",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.mjs",
+    "smoke:cover": "node scripts/smoke-cover-pixelmatch.mjs",
+    "smoke:browser-executable": "node scripts/smoke-browser-executable.mjs",
+    "smoke:covertemplate": "node scripts/smoke-covertemplate-pixelmatch.mjs",
+    "smoke:covertemplate:matrix": "node scripts/smoke-covertemplate-matrix.mjs",
+    "smoke:caption": "node scripts/smoke-caption-pixelmatch.mjs",
+    "smoke:caption:gpu-config": "node scripts/smoke-caption-gpu-config.mjs",
+    "smoke:caption:animations": "node scripts/smoke-caption-animation-matrix.mjs",
+    "smoke:caption:stroke-tiers": "node scripts/smoke-caption-stroke-tiers.mjs",
+    "smoke:caption:stroke-combos": "node scripts/smoke-caption-stroke-combinations.mjs",
+    "smoke:caption:smart-wrap": "node scripts/smoke-caption-smart-wrap.mjs",
+    "smoke:caption:bounds": "node scripts/smoke-caption-bounds.mjs",
+    "smoke:p1:interaction": "node scripts/smoke-p1-interaction.mjs",
+    "smoke:p1:visual-parity": "node scripts/smoke-subtitle-visual-parity.mjs",
+    "smoke:p2:interaction": "node scripts/smoke-p2-interaction.mjs",
+    "smoke:p2:performance": "node scripts/smoke-p2-caption-performance.mjs",
+    "smoke:p2:cover-defaults": "node scripts/smoke-cover-defaults.mjs",
+    "smoke:p3:double-buffer": "node scripts/smoke-p3-double-buffer.mjs",
+    "smoke:p3:edit-pause": "node scripts/smoke-p3-edit-pause.mjs",
+    "smoke:text-styles": "node scripts/smoke-text-style-controls.mjs",
+    "smoke:caption:font-files": "node scripts/smoke-caption-font-files.mjs",
+    "smoke:caption:e2e": "node scripts/smoke-caption-e2e.mjs",
+    "smoke:quiet-captions": "node scripts/smoke-quiet-captions.mjs",
+    "smoke:p0:title-schema": "node scripts/validate-p0-title-schema-render.mjs",
+    "smoke:p0:shadow-landscape": "node scripts/smoke-p0-shadow-landscape.mjs",
+    "smoke:p0:request-logging": "node scripts/smoke-server-request-logging.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@hyperframes/player": "0.7.39",
+    "@hyperframes/producer": "0.7.39",
+    "budoux": "0.8.4",
+    "gsap": "3.14.2",
+    "pixelmatch": "7.1.0",
+    "pngjs": "7.0.0"
+  }
+}

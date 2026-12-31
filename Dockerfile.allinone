@@ -1,0 +1,250 @@
+# Slim pure-code runtime image (~12-14 GB, zero model weights & zero user data).
+# Runs the full 9-process cloud-queue stack (1 API + 2 HyperFrames Renderers + 6 Queue Workers + idle Auto-TRT Builder).
+
+ARG OSSLSIGNCODE_VERSION=2.13
+ARG OSSLSIGNCODE_COMMIT=97a9ade6ec71c4dd41e199079643465af3ee6096
+ARG OSSLSIGNCODE_TAR_SHA256=e0973bfd605870c02ad9f6e8719263405a42e02d06cee6cf60c82e7f9c7e4927
+ARG UBUNTU_IMAGE=ubuntu:24.04
+ARG NODE_IMAGE=node:24-bookworm-slim
+
+FROM ${NODE_IMAGE} AS frontend-builder
+ARG USE_CN_MIRROR=true
+ARG VITE_DEPLOYMENT_MODE=server
+ENV VITE_DEPLOYMENT_MODE=${VITE_DEPLOYMENT_MODE}
+WORKDIR /build/frontend-b
+COPY frontend-b/package*.json ./
+RUN if [ "${USE_CN_MIRROR}" = "true" ]; then npm config set registry https://registry.npmmirror.com; fi \
+    && npm ci
+COPY backend/app/config /build/backend/app/config
+COPY frontend-b/ ./
+RUN npm run build
+
+FROM ${NODE_IMAGE} AS renderer-builder
+ARG USE_CN_MIRROR=true
+ENV PUPPETEER_SKIP_DOWNLOAD=true
+WORKDIR /build/hyperframes-renderer
+COPY hyperframes-renderer/package*.json ./
+RUN if [ "${USE_CN_MIRROR}" = "true" ]; then npm config set registry https://registry.npmmirror.com; fi \
+    && npm ci --omit=dev
+COPY hyperframes-renderer/src ./src
+COPY hyperframes-renderer/scripts ./scripts
+
+FROM ${UBUNTU_IMAGE} AS osslsigncode-builder
+ARG OSSLSIGNCODE_COMMIT
+ARG OSSLSIGNCODE_TAR_SHA256
+ARG USE_CN_MIRROR=true
+ENV DEBIAN_FRONTEND=noninteractive
+RUN if [ "${USE_CN_MIRROR}" = "true" ]; then \
+        sed -i -e 's|http://archive.ubuntu.com/ubuntu|http://mirrors.ustc.edu.cn/ubuntu|g' \
+               -e 's|http://security.ubuntu.com/ubuntu|http://mirrors.ustc.edu.cn/ubuntu|g' \
+               /etc/apt/sources.list.d/ubuntu.sources 2>/dev/null || true; \
+    fi \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends \
+        build-essential ca-certificates cmake curl git libcurl4-openssl-dev libssl-dev zlib1g-dev \
+    && rm -rf /var/lib/apt/lists/* \
+    && mkdir -p /tmp/osslsigncode \
+    && fetched=0 \
+    && for url in \
+        "https://codeload.github.com/mtrojnar/osslsigncode/tar.gz/${OSSLSIGNCODE_COMMIT}" \
+        "https://gh-proxy.com/https://github.com/mtrojnar/osslsigncode/archive/${OSSLSIGNCODE_COMMIT}.tar.gz" \
+        "https://ghfast.top/https://github.com/mtrojnar/osslsigncode/archive/${OSSLSIGNCODE_COMMIT}.tar.gz"; do \
+        if curl -fsSL --connect-timeout 8 --max-time 60 --retry 2 "$url" -o /tmp/osslsigncode.tar.gz \
+            && printf '%s  /tmp/osslsigncode.tar.gz\n' "${OSSLSIGNCODE_TAR_SHA256}" | sha256sum -c -; then \
+            tar -xzf /tmp/osslsigncode.tar.gz -C /tmp/osslsigncode --strip-components=1; \
+            rm -f /tmp/osslsigncode.tar.gz; \
+            fetched=1; \
+            break; \
+        fi; \
+    done \
+    && if [ "$fetched" != "1" ]; then \
+        git init /tmp/osslsigncode \
+        && git -C /tmp/osslsigncode remote add origin https://github.com/mtrojnar/osslsigncode.git \
+        && git -C /tmp/osslsigncode fetch --depth 1 origin "${OSSLSIGNCODE_COMMIT}" \
+        && git -C /tmp/osslsigncode checkout --detach FETCH_HEAD; \
+    fi \
+    && cmake -S /tmp/osslsigncode -B /tmp/osslsigncode/build \
+        -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/opt/osslsigncode \
+    && cmake --build /tmp/osslsigncode/build --parallel \
+    && cmake --install /tmp/osslsigncode/build
+
+FROM ${UBUNTU_IMAGE}
+
+ARG USE_CN_MIRROR=true
+ARG APT_MIRROR_URL=http://mirrors.ustc.edu.cn/ubuntu
+ARG PIP_INDEX_URL=https://mirror.nju.edu.cn/pypi/web/simple/
+ARG PIP_FALLBACK_INDEX_URL=https://mirrors.ustc.edu.cn/pypi/simple/
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    VIRTUAL_ENV=/opt/venv \
+    PATH=/opt/venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PLAYWRIGHT_BROWSERS_PATH=/app/ms-playwright \
+    PUPPETEER_SKIP_DOWNLOAD=true \
+    PUPPETEER_EXECUTABLE_PATH=/usr/local/bin/kb-playwright-chromium \
+    PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONPATH=/app/backend \
+    KB_AI_APP_ROOT=/app \
+    APP_SERVE_FRONTEND=true \
+    APP_FRONTEND_DIST=/app/frontend-b/dist \
+    APP_ENABLE_AUTO_PUBLISH=false \
+    NVIDIA_VISIBLE_DEVICES=all \
+    NVIDIA_DRIVER_CAPABILITIES=compute,utility,video \
+    LD_LIBRARY_PATH=/opt/venv/lib/python3.12/site-packages/tensorrt_libs:/opt/venv/lib/python3.12/site-packages/nvidia/cudnn/lib:/opt/venv/lib/python3.12/site-packages/nvidia/cublas/lib:/opt/venv/lib/python3.12/site-packages/nvidia/cuda_runtime/lib:/opt/venv/lib/python3.12/site-packages/nvidia/cuda_nvrtc/lib:/opt/venv/lib/python3.12/site-packages/nvidia/cufft/lib:/opt/venv/lib/python3.12/site-packages/nvidia/curand/lib:/opt/venv/lib/python3.12/site-packages/nvidia/cusolver/lib:/opt/venv/lib/python3.12/site-packages/nvidia/cusparse/lib:/opt/venv/lib/python3.12/site-packages/torch/lib:/usr/local/nvidia/lib:/usr/local/nvidia/lib64:/usr/lib/x86_64-linux-gnu
+
+WORKDIR /app
+
+RUN if [ "${USE_CN_MIRROR}" = "true" ]; then \
+        sed -i -e 's|http://archive.ubuntu.com/ubuntu|http://mirrors.ustc.edu.cn/ubuntu|g' \
+               -e 's|http://security.ubuntu.com/ubuntu|http://mirrors.ustc.edu.cn/ubuntu|g' \
+               /etc/apt/sources.list.d/ubuntu.sources 2>/dev/null || true; \
+    fi \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends \
+        ca-certificates \
+        curl \
+        dumb-init \
+        ffmpeg \
+        fontconfig \
+        fonts-noto-cjk \
+        fonts-wqy-zenhei \
+        git \
+        libcurl4t64 \
+        libgl1 \
+        libglib2.0-0t64 \
+        libgomp1 \
+        libsm6 \
+        libssl3t64 \
+        libxext6 \
+        libxrender1 \
+        python3 \
+        python3-venv \
+        supervisor \
+        zlib1g \
+    && python3 -m venv /opt/venv \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY backend/requirements.linux.txt /tmp/requirements.linux.txt
+RUN python3 - <<'PY'
+from pathlib import Path
+src = Path("/tmp/requirements.linux.txt")
+dst = Path("/tmp/requirements.deploy.txt")
+skip = {
+    "torch",
+    "torchaudio",
+    "torchvision",
+    "onnxruntime",
+    "onnxruntime-gpu",
+    "opencv",
+    "opencv-python",
+    "opencv-python-headless",
+    "tensorrt",
+    "tensorrt-cu12",
+    "tensorrt-cu12-libs",
+    "tensorrt-cu12-bindings",
+    "typeguard",
+}
+out = []
+for raw in src.read_text(encoding="utf-8").splitlines():
+    line = raw.strip()
+    if not line or line.startswith("#"):
+        continue
+    pkg = line.lower().replace("_", "-").split("==", 1)[0].split("@", 1)[0].strip()
+    if pkg in skip:
+        continue
+    out.append(line)
+dst.write_text("\n".join(dict.fromkeys(out)) + "\n", encoding="utf-8")
+PY
+
+# Install PyTorch cu128, TensorRT 10.9, Python dependencies, and Playwright Chromium inside isolated /opt/venv
+RUN --mount=type=cache,target=/root/.cache/pip \
+    set -eux \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends build-essential python3-dev \
+    && PIP_ARGS="" \
+    && TORCH_INDEX_ARGS="--index-url https://download.pytorch.org/whl/cu128" \
+    && if [ "${USE_CN_MIRROR}" = "true" ]; then \
+        BEST_PIP="${PIP_INDEX_URL}"; \
+        best_t=999999; \
+        for cand in "${PIP_INDEX_URL}" "${PIP_FALLBACK_INDEX_URL}" "https://pypi.tuna.tsinghua.edu.cn/simple/" "https://mirrors.cloud.tencent.com/pypi/simple/"; do \
+            ms="$(curl -sSLo /dev/null -w '%{time_total}' --connect-timeout 2 --max-time 4 "${cand}pip/" 2>/dev/null | awk '{printf "%d", $1*1000}' || echo 999999)"; \
+            if [ -n "$ms" ] && [ "$ms" -gt 0 ] && [ "$ms" -lt "$best_t" ]; then best_t="$ms"; BEST_PIP="$cand"; fi; \
+        done; \
+        echo "[KB-Build] Selected fastest PyPI mirror: ${BEST_PIP} (${best_t}ms)"; \
+        PIP_ARGS="-i ${BEST_PIP} --extra-index-url ${PIP_FALLBACK_INDEX_URL}"; \
+        TORCH_INDEX_ARGS="--index-url https://mirror.nju.edu.cn/pytorch/whl/cu128 --extra-index-url ${BEST_PIP} --extra-index-url https://download.pytorch.org/whl/cu128"; \
+    fi \
+    && /opt/venv/bin/pip install ${PIP_ARGS} --upgrade pip setuptools wheel \
+    && /opt/venv/bin/pip install ${TORCH_INDEX_ARGS} \
+        torch==2.8.0+cu128 \
+        torchaudio==2.8.0+cu128 \
+        torchvision==0.23.0+cu128 \
+    && /opt/venv/bin/pip install --retries 15 --timeout 120 ${PIP_ARGS} --extra-index-url https://pypi.nvidia.com \
+        tensorrt==10.9.0.34 \
+        pytest==8.3.5 \
+        -r /tmp/requirements.deploy.txt \
+    && (/opt/venv/bin/pip uninstall -y opencv opencv-python opencv-python-headless onnxruntime onnxruntime-gpu || true) \
+    && rm -rf /opt/venv/lib/python3.12/site-packages/cv2 \
+        /opt/venv/lib/python3.12/site-packages/opencv*.dist-info \
+        /opt/venv/lib/python3.12/site-packages/opencv*.libs \
+    && /opt/venv/bin/pip install ${PIP_ARGS} --no-deps \
+        opencv-python-headless==4.12.0.88 \
+        onnxruntime-gpu==1.21.0 \
+    && (PLAYWRIGHT_DOWNLOAD_HOST=https://registry.npmmirror.com/-/binary/playwright /opt/venv/bin/python -m playwright install --with-deps chromium || /opt/venv/bin/python -m playwright install --with-deps chromium) \
+    && chmod -R a+rX "${PLAYWRIGHT_BROWSERS_PATH}" \
+    && chrome_path="$(find "${PLAYWRIGHT_BROWSERS_PATH}" -path '*/chrome-linux/chrome' | head -n 1)" \
+    && test -n "${chrome_path}" \
+    && ln -sf "${chrome_path}" /usr/local/bin/kb-playwright-chromium \
+    && apt-get purge -y --auto-remove build-essential python3-dev \
+    && rm -rf /tmp/requirements*.txt /var/lib/apt/lists/* \
+    && find /opt/venv/lib/python3.12/site-packages -type d -name "test" -path "*/torch/*" -prune -exec rm -rf {} + \
+    && find /opt/venv/lib/python3.12/site-packages -name "__pycache__" -prune -exec rm -rf {} +
+
+# Copy Node.js 24 LTS runtime & pinned osslsigncode 2.13 AFTER heavy Python layer so Node base updates never invalidate /opt/venv
+COPY --from=renderer-builder /usr/local/bin/node /usr/local/bin/node
+COPY --from=renderer-builder /usr/local/lib/node_modules /usr/local/lib/node_modules
+COPY --from=osslsigncode-builder /opt/osslsigncode/bin/osslsigncode /usr/local/bin/osslsigncode
+RUN ln -sf /usr/local/lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
+    && ln -sf /usr/local/lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx \
+    && node --version \
+    && osslsigncode --version | head -n 1
+
+COPY --from=renderer-builder /build/hyperframes-renderer /app/hyperframes-renderer
+COPY --from=frontend-builder /build/frontend-b/dist /app/frontend-b/dist
+COPY backend/app /app/backend/app
+COPY backend/routes /app/backend/routes
+COPY backend/libs /app/backend/libs
+COPY backend/scripts /app/backend/scripts
+COPY backend/tests /app/backend/tests
+COPY backend/__init__.py backend/config.example.json backend/requirements*.txt /app/backend/
+COPY deploy /app/deploy
+COPY scripts /app/scripts
+COPY desktop/src/updatePublicKeys.json /app/desktop/src/updatePublicKeys.json
+COPY desktop-bundle /opt/kb-desktop-downloads
+COPY CHANGELOG.md LICENSE NOTICE THIRD_PARTY_LICENSES.md README.md /app/
+
+RUN mkdir -p /etc/fonts/conf.d /usr/local/share/fonts/kb-ai /models /runtime \
+    && printf '%s\n' \
+        '<?xml version="1.0"?>' \
+        '<!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">' \
+        '<fontconfig>' \
+        '  <dir>/models/fonts</dir>' \
+        '  <dir>/app/backend/libs/assets/font</dir>' \
+        '</fontconfig>' > /etc/fonts/conf.d/99-kb-ai-fonts.conf \
+    && if [ -d /app/backend/libs/assets/font ]; then \
+        cp -rf /app/backend/libs/assets/font/. /usr/local/share/fonts/kb-ai/ 2>/dev/null || true; \
+    fi \
+    && fc-cache -f \
+    && chmod +x /app/deploy/allinone/entrypoint_cloud.sh \
+        /app/deploy/allinone/start_d_kb_ai.sh \
+        /app/deploy/allinone/run_role.py \
+        /app/deploy/allinone/auto_trt_builder.py
+
+EXPOSE 8777
+WORKDIR /app/backend
+
+HEALTHCHECK --interval=30s --timeout=8s --start-period=60s --retries=3 \
+    CMD python3 /app/scripts/healthcheck_allinone.py || exit 1
+
+ENTRYPOINT ["/app/deploy/allinone/entrypoint_cloud.sh"]

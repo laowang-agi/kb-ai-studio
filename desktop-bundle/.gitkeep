@@ -1,0 +1,2 @@
+# Optional directory for baking precompiled desktop installers into prebuilt Docker / Cloud images.
+# Pure source clones keep this directory empty and serve installers from ./models/desktop or ./downloads/desktop.

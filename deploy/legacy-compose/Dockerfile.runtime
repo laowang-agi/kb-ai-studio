@@ -1,0 +1,40 @@
+ARG BASE_IMAGE=kb-ai/server:latest
+FROM ${BASE_IMAGE}
+
+WORKDIR /app
+
+RUN mkdir -p /app/backend
+
+COPY backend/requirements.lock.txt /app/backend/requirements.lock.txt
+COPY backend/libs /app/backend/libs
+COPY backend/models /app/backend/models
+
+RUN python - <<'PY'
+from pathlib import Path
+import site
+
+plugin_dir = Path(site.getsitepackages()[0]) / "kb_ai_vllm_plugins-0.1.dist-info"
+plugin_dir.mkdir(parents=True, exist_ok=True)
+plugin_dir.joinpath("METADATA").write_text(
+    "Metadata-Version: 2.1\nName: kb-ai-vllm-plugins\nVersion: 0.1\n",
+    encoding="utf-8",
+)
+plugin_dir.joinpath("entry_points.txt").write_text(
+    "[vllm.general_plugins]\n"
+    "kb-ai-indextts2 = libs.voicevloning.indextts2.vllm_plugin:register\n",
+    encoding="utf-8",
+)
+PY
+
+ARG INSTALL_INDEXTTS2_VLLM_WEIGHTS=false
+ARG INDEXTTS2_VLLM_WEIGHTS_REPO=https://gitcode.com/hf_mirrors/kusuriuri/IndexTTS-2-vLLM.git
+ARG INDEXTTS2_VLLM_WEIGHTS_REF=master
+
+RUN if [ "${INSTALL_INDEXTTS2_VLLM_WEIGHTS}" = "true" ]; then \
+        target=/app/backend/libs/voicevloning/indextts2/checkpoints_vllm/IndexTTS-2-vLLM; \
+        rm -rf "${target}"; \
+        mkdir -p "$(dirname "${target}")"; \
+        git lfs install --system; \
+        git clone --depth 1 --branch "${INDEXTTS2_VLLM_WEIGHTS_REF}" "${INDEXTTS2_VLLM_WEIGHTS_REPO}" "${target}"; \
+        git -C "${target}" lfs pull; \
+    fi

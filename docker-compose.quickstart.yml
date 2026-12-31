@@ -1,0 +1,50 @@
+services:
+  kb-ai-allinone:
+    image: ${KB_ALLINONE_IMAGE:-kb-ai/runtime-slim:latest}
+    build:
+      context: .
+      dockerfile: Dockerfile.allinone
+      args:
+        UBUNTU_IMAGE: ${KB_UBUNTU_BASE_IMAGE:-ubuntu:24.04}
+        NODE_IMAGE: ${KB_NODE_BASE_IMAGE:-node:24-bookworm-slim}
+    container_name: ${KB_CONTAINER_NAME:-kb-ai-allinone}
+    restart: unless-stopped
+    stop_grace_period: 60s
+    init: true
+    shm_size: "${KB_SHM_SIZE:-8gb}"
+    security_opt:
+      - seccomp=unconfined
+    ports:
+      - "${KB_BIND_HOST:-0.0.0.0}:${KB_PORT:-8777}:${KB_PORT:-8777}"
+    environment:
+      TZ: ${TZ:-Asia/Shanghai}
+      KB_PORT: ${KB_PORT:-8777}
+      KB_MODELS_ROOT: /models
+      KB_RUNTIME_DIR: /runtime
+      KB_AUTO_BUILD_TRT: ${KB_AUTO_BUILD_TRT:-true}
+      APP_AUTH_REQUIRED: ${APP_AUTH_REQUIRED:-true}
+      APP_AUTH_COOKIE_SECURE: ${APP_AUTH_COOKIE_SECURE:-false}
+      APP_ENABLE_AUTO_PUBLISH: ${APP_ENABLE_AUTO_PUBLISH:-false}
+      APP_ADMIN_USERNAME: ${APP_ADMIN_USERNAME:-admin}
+      APP_ADMIN_PASSWORD: ${APP_ADMIN_PASSWORD:-admin123456}
+      APP_ENCRYPTION_KEY: ${APP_ENCRYPTION_KEY:-}
+      APP_DESKTOP_EVENT_HMAC_KEY: ${APP_DESKTOP_EVENT_HMAC_KEY:-}
+      APP_DESKTOP_UPDATE_PUBLIC_KEYS_JSON: ${APP_DESKTOP_UPDATE_PUBLIC_KEYS_JSON:-}
+      APP_DESKTOP_RELEASE_TRUST_MODE: ${APP_DESKTOP_RELEASE_TRUST_MODE:-}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      HF_ENDPOINT: ${HF_ENDPOINT:-https://hf-mirror.com}
+      NVIDIA_VISIBLE_DEVICES: all
+      NVIDIA_DRIVER_CAPABILITIES: compute,utility,video
+      KB_MULTI_GPU_AUTO: ${KB_MULTI_GPU_AUTO:-true}
+      APP_GPU_SLOTS_PER_DEVICE: ${APP_GPU_SLOTS_PER_DEVICE:-2}
+      APP_TASK_QUEUE_CAPACITY_GPU: ${APP_TASK_QUEUE_CAPACITY_GPU:-}
+    volumes:
+      - ${KB_MODELS_DIR:-./models}:/models:ro
+      - ${KB_RUNTIME_HOST_DIR:-./runtime}:/runtime
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu, video, compute, utility]
