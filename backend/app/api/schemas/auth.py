@@ -90,6 +90,7 @@ class AuthSessionRevokeResponse(BaseModel):
 class AuthMeResponse(BaseModel):
     authenticated: bool = True
     user: Optional[AuthUser] = None
+    auth_required: Optional[bool] = None
 
 
 class LegalAgreementDescriptor(BaseModel):

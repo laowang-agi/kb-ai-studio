@@ -99,7 +99,72 @@ def _h264_safe_dimensions(width: int, height: int) -> tuple[int, int]:
     return width + (width % 2), height + (height % 2)
 
 
-def _replace_first_frame_on_even_canvas(
+def _probe_video_geometry(video_path: str, ffmpeg_path: str) -> tuple[int, int, float] | None:
+    """Read exact stream width/height/fps via ffprobe when available (avoids OpenCV odd-width truncation on Windows)."""
+    import json
+
+    ff_p = Path(ffmpeg_path)
+    ffprobe_name = "ffprobe.exe" if os.name == "nt" else "ffprobe"
+    candidates = []
+    if ff_p.parent and str(ff_p.parent) not in {"", "."}:
+        candidates.append(str(ff_p.parent / ffprobe_name))
+    found = shutil.which(ffprobe_name)
+    if found:
+        candidates.append(found)
+    for probe_bin in candidates:
+        if not os.path.isfile(probe_bin):
+            continue
+        try:
+            proc = subprocess.run(
+                [
+                    probe_bin,
+                    "-v",
+                    "error",
+                    "-select_streams",
+                    "v:0",
+                    "-show_entries",
+                    "stream=width,height,avg_frame_rate,r_frame_rate",
+                    "-of",
+                    "json",
+                    str(video_path),
+                ],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="ignore",
+                timeout=10,
+            )
+            if proc.returncode != 0:
+                continue
+            streams = (json.loads(proc.stdout) or {}).get("streams") or []
+            if not streams:
+                continue
+            st = streams[0]
+            w = int(st.get("width") or 0)
+            h = int(st.get("height") or 0)
+            fps_val = 0.0
+            for rate_key in ("avg_frame_rate", "r_frame_rate"):
+                raw_rate = str(st.get(rate_key) or "").strip()
+                if "/" in raw_rate:
+                    num, den = raw_rate.split("/", 1)
+                    if float(den) > 0 and float(num) > 0:
+                        fps_val = float(num) / float(den)
+                        break
+                elif raw_rate:
+                    try:
+                        if float(raw_rate) > 0:
+                            fps_val = float(raw_rate)
+                            break
+                    except ValueError:
+                        pass
+            if w > 0 and h > 0:
+                return w, h, (fps_val if fps_val > 0 else 25.0)
+        except Exception:
+            continue
+    return None
+
+
+def _replace_first_frame_single_pass(
     *,
     ffmpeg_path: str,
     video_path: str,
@@ -108,15 +173,22 @@ def _replace_first_frame_on_even_canvas(
     width: int,
     height: int,
     fps: float,
-) -> None:
-    """Pad an odd-sized source and replace its first frame in one encode."""
+) -> tuple[int, int]:
+    """Replace frame 0 in a single encode while keeping exact frame count and audio."""
     output_width, output_height = _h264_safe_dimensions(width, height)
-    filter_complex = (
-        f"[0:v]pad={output_width}:{output_height}:0:0:color=black,setsar=1[base];"
-        f"[1:v]scale={width}:{height},"
-        f"pad={output_width}:{output_height}:0:0:color=black,setsar=1[cover];"
-        "[base][cover]overlay=0:0:enable='eq(n,0)':eof_action=pass[v]"
-    )
+    if (output_width, output_height) != (width, height):
+        filter_complex = (
+            f"[0:v]pad={output_width}:{output_height}:0:0:color=black,setsar=1[base];"
+            f"[1:v]scale={width}:{height},"
+            f"pad={output_width}:{output_height}:0:0:color=black,setsar=1[cover];"
+            "[base][cover]overlay=0:0:enable='eq(n,0)':shortest=1[v]"
+        )
+    else:
+        filter_complex = (
+            "[0:v]setsar=1[base];"
+            f"[1:v]scale={width}:{height},setsar=1[cover];"
+            "[base][cover]overlay=0:0:enable='eq(n,0)':shortest=1[v]"
+        )
     _run_ffmpeg(
         [
             ffmpeg_path,
@@ -147,19 +219,15 @@ def _replace_first_frame_on_even_canvas(
             "copy",
             "-movflags",
             "+faststart",
-            "-shortest",
             str(output_path),
         ],
-        "ffmpeg failed to replace the cover on an odd-sized video",
+        "ffmpeg failed to replace the first frame with cover",
     )
+    return output_width, output_height
 
 
 def replace_video_first_frame(video_path: str, cover_path: str, output_path: str | None = None) -> Optional[str]:
-    """Replace the first frame of a video while preserving audio and duration."""
-    temp_cover_video_path: str | None = None
-    temp_rest_video_path: str | None = None
-    temp_concat_path: str | None = None
-
+    """Replace frame 0 of a video while preserving exact frame count, tail frames, and audio."""
     try:
         if not os.path.exists(video_path):
             print(f"[cover.replace] video not found: {video_path}")
@@ -168,23 +236,25 @@ def replace_video_first_frame(video_path: str, cover_path: str, output_path: str
             print(f"[cover.replace] cover not found: {cover_path}")
             return None
 
-        cap = cv2.VideoCapture(video_path)
-        if not cap.isOpened():
-            print(f"[cover.replace] cannot open video: {video_path}")
-            return None
+        ffmpeg_path = _resolve_ffmpeg_path()
+        probed = _probe_video_geometry(video_path, ffmpeg_path)
+        if probed is not None:
+            width, height, fps_value = probed
+        else:
+            cap = cv2.VideoCapture(video_path)
+            if not cap.isOpened():
+                print(f"[cover.replace] cannot open video: {video_path}")
+                return None
 
-        fps = cap.get(cv2.CAP_PROP_FPS)
-        width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
-        height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
-        cap.release()
+            fps = cap.get(cv2.CAP_PROP_FPS)
+            width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
+            height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+            cap.release()
+            fps_value = fps if fps and fps > 0 else 25.0
 
         if width <= 0 or height <= 0:
             print(f"[cover.replace] invalid video size for: {video_path}")
             return None
-
-        ffmpeg_path = _resolve_ffmpeg_path()
-        fps_value = fps if fps and fps > 0 else 25.0
-        frame_duration = 1.0 / fps_value
 
         if output_path is None:
             video_dir = os.path.dirname(video_path)
@@ -195,126 +265,20 @@ def replace_video_first_frame(video_path: str, cover_path: str, output_path: str
         if output_dir and not os.path.exists(output_dir):
             os.makedirs(output_dir, exist_ok=True)
 
-        output_width, output_height = _h264_safe_dimensions(width, height)
+        output_width, output_height = _replace_first_frame_single_pass(
+            ffmpeg_path=ffmpeg_path,
+            video_path=video_path,
+            cover_path=cover_path,
+            output_path=output_path,
+            width=width,
+            height=height,
+            fps=fps_value,
+        )
         if (output_width, output_height) != (width, height):
-            _replace_first_frame_on_even_canvas(
-                ffmpeg_path=ffmpeg_path,
-                video_path=video_path,
-                cover_path=cover_path,
-                output_path=output_path,
-                width=width,
-                height=height,
-                fps=fps_value,
-            )
             print(
                 "[cover.replace] normalized odd video canvas "
                 f"from {width}x{height} to {output_width}x{output_height}"
             )
-            print(f"[cover.replace] wrote video with replaced first frame: {output_path}")
-            return output_path
-
-        temp_cover_video = tempfile.NamedTemporaryFile(suffix=".mp4", delete=False)
-        temp_cover_video.close()
-        temp_cover_video_path = temp_cover_video.name
-
-        _run_ffmpeg(
-            [
-                ffmpeg_path,
-                "-y",
-                "-loop",
-                "1",
-                "-i",
-                str(cover_path),
-                "-t",
-                f"{frame_duration:.6f}",
-                "-vf",
-                f"scale={width}:{height},setsar=1",
-                "-r",
-                f"{fps_value:.6f}",
-                "-c:v",
-                "libx264",
-                "-preset",
-                "veryfast",
-                "-tune",
-                "stillimage",
-                "-pix_fmt",
-                "yuv420p",
-                "-profile:v",
-                "high",
-                "-level",
-                "4.1",
-                "-g",
-                "1",
-                "-keyint_min",
-                "1",
-                "-movflags",
-                "+faststart",
-                "-an",
-                temp_cover_video_path,
-            ],
-            "ffmpeg failed to create cover clip",
-        )
-
-        temp_rest_video = tempfile.NamedTemporaryFile(suffix=".mp4", delete=False)
-        temp_rest_video.close()
-        temp_rest_video_path = temp_rest_video.name
-
-        _run_ffmpeg(
-            [
-                ffmpeg_path,
-                "-y",
-                "-ss",
-                f"{frame_duration:.6f}",
-                "-i",
-                str(video_path),
-                "-an",
-                "-c:v",
-                "copy",
-                "-avoid_negative_ts",
-                "make_zero",
-                temp_rest_video_path,
-            ],
-            "ffmpeg failed to extract remaining frames",
-        )
-
-        temp_concat = tempfile.NamedTemporaryFile(suffix=".txt", delete=False, mode="w", encoding="utf-8")
-        try:
-            safe_cover_path = temp_cover_video_path.replace("'", "''")
-            safe_rest_path = temp_rest_video_path.replace("'", "''")
-            temp_concat.write(f"file '{safe_cover_path}'\n")
-            temp_concat.write(f"file '{safe_rest_path}'\n")
-        finally:
-            temp_concat.close()
-        temp_concat_path = temp_concat.name
-
-        _run_ffmpeg(
-            [
-                ffmpeg_path,
-                "-y",
-                "-f",
-                "concat",
-                "-safe",
-                "0",
-                "-i",
-                temp_concat_path,
-                "-i",
-                str(video_path),
-                "-map",
-                "0:v:0",
-                "-map",
-                "1:a?",
-                "-c:v",
-                "copy",
-                "-c:a",
-                "copy",
-                "-movflags",
-                "+faststart",
-                "-shortest",
-                str(output_path),
-            ],
-            "ffmpeg failed to compose final video",
-        )
-
         print(f"[cover.replace] wrote video with replaced first frame: {output_path}")
         return output_path
     except Exception as exc:
@@ -323,10 +287,6 @@ def replace_video_first_frame(video_path: str, cover_path: str, output_path: str
 
         print(traceback.format_exc())
         return None
-    finally:
-        for temp_path in (temp_cover_video_path, temp_rest_video_path, temp_concat_path):
-            if temp_path:
-                Path(temp_path).unlink(missing_ok=True)
 
 
 def prepare_video_with_cover(video_path: str, cover_path: str | None = None) -> tuple[str, str | None]:

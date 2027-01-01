@@ -197,7 +197,7 @@ def main() -> None:
     subprocess.run([str(py_exe), str(bundle_dir / "scripts" / "windows_local_launcher.py"), "prepare-package"], cwd=str(bundle_dir), check=True)
     guide_src = bundle_dir / "docs" / "Windows本地全离线整合包使用说明.txt"
     guide_dst = bundle_dir / "使用说明-Windows全离线一键整合包.txt"
-    if guide_src.is_file() and not guide_dst.is_file():
+    if guide_src.is_file():
         shutil.copy2(guide_src, guide_dst)
 
     audit_info = audit_clean_bundle(bundle_dir)

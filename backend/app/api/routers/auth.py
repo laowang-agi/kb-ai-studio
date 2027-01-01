@@ -27,6 +27,7 @@ from app.api.schemas.auth import (
     SensitiveConsentRevocationResponse,
     UserUpdateRequest,
 )
+from app.api.deps import _auth_required_enabled
 from app.services.auth_service import AuthServiceError, get_auth_service
 from app.services.legal_consent_service import LegalConsentError, get_legal_consent_service, normalize_request_id
 from app.services.sensitive_data_erasure_service import get_sensitive_data_erasure_service
@@ -177,13 +178,14 @@ def change_password(payload: AuthChangePasswordRequest, request: Request):
 
 @router.get("/me", response_model=AuthMeResponse)
 def me(request: Request):
+    auth_required = _auth_required_enabled()
     token = _request_token(request)
     if not token:
-        return AuthMeResponse(authenticated=False, user=None)
+        return AuthMeResponse(authenticated=False, user=None, auth_required=auth_required)
     user = get_auth_service().get_user_by_token(token, touch=True)
     if user is None:
-        return AuthMeResponse(authenticated=False, user=None)
-    return AuthMeResponse(authenticated=True, user=AuthUser(**user))
+        return AuthMeResponse(authenticated=False, user=None, auth_required=auth_required)
+    return AuthMeResponse(authenticated=True, user=AuthUser(**user), auth_required=auth_required)
 
 
 @router.get("/sessions", response_model=AuthSessionListResponse)

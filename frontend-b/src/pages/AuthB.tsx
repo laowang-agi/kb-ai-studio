@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { AlertCircle, ChevronLeft, Eye, EyeOff, KeyRound, Lock, LogIn, User, UserPlus, WandSparkles } from 'lucide-react'
+import { AlertCircle, ChevronLeft, ExternalLink, Eye, EyeOff, KeyRound, Lock, LogIn, User, UserPlus, WandSparkles } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 import { login, register, type AuthUser } from '../api/auth'
@@ -352,7 +352,20 @@ export default function AuthB({
           <img src={kbLogo} alt="" className="h-10 w-10 shrink-0 rounded-2xl object-contain shadow-lg shadow-violet-200 sm:h-11 sm:w-11" />
           <div className="min-w-0">
             <div className="text-lg font-black text-slate-900">KB-口播系统</div>
-            <div className="mt-0.5 text-xs font-bold text-violet-600/90">老王讲AI · AI实战圈</div>
+            <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs font-bold text-violet-600/90">
+              <span>老王讲AI · AI实战圈</span>
+              <span className="text-slate-300" aria-hidden="true">·</span>
+              <a
+                href="https://www.laowang.wang/?from=kb_local"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-0.5 underline decoration-violet-300 underline-offset-2 transition hover:text-violet-800"
+                title="访问老王讲AI官方网站 (https://www.laowang.wang)"
+              >
+                <span>官网 laowang.wang</span>
+                <ExternalLink size={11} aria-hidden="true" />
+              </a>
+            </div>
           </div>
         </div>
         {modeSwitch}
@@ -379,7 +392,15 @@ export default function AuthB({
                 <WandSparkles size={24} strokeWidth={2.2} className="text-violet-600" aria-hidden="true" />
                 <div className="text-[17px] font-semibold tracking-normal text-slate-950">KB 口播</div>
               </div>
-              <div className="rounded-full bg-violet-50 px-2.5 py-0.5 text-[11px] font-semibold text-violet-700">老王讲AI · AI实战圈</div>
+              <a
+                href="https://www.laowang.wang/?from=kb_local"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 rounded-full bg-violet-50 px-2.5 py-0.5 text-[11px] font-semibold text-violet-700"
+              >
+                <span>老王讲AI · AI实战圈 · laowang.wang</span>
+                <ExternalLink size={10} aria-hidden="true" />
+              </a>
             </div>
           ) : (
             <div className="relative flex h-7 items-center justify-center">
@@ -421,7 +442,19 @@ export default function AuthB({
             <img src={kbLogo} alt="" className="h-11 w-11 rounded-2xl object-contain shadow-lg shadow-violet-950/40" />
             <div>
               <div className="text-xl font-black tracking-wide">KB-口播系统</div>
-              <div className="mt-1 text-sm text-slate-300">老王讲AI · AI实战圈 · 多人并发创作工作台</div>
+              <div className="mt-1 flex flex-wrap items-center gap-1.5 text-sm text-slate-300">
+                <span>老王讲AI · AI实战圈</span>
+                <span className="text-slate-500" aria-hidden="true">·</span>
+                <a
+                  href="https://www.laowang.wang/?from=kb_local"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-violet-300 underline decoration-violet-400/60 underline-offset-2 transition hover:text-white"
+                >
+                  <span>laowang.wang</span>
+                  <ExternalLink size={12} aria-hidden="true" />
+                </a>
+              </div>
             </div>
           </div>
           <div>
@@ -441,7 +474,19 @@ export default function AuthB({
               <img src={kbLogo} alt="" className="h-10 w-10 rounded-2xl object-contain shadow-lg shadow-violet-100" />
               <div>
                 <div className="text-lg font-black">KB-口播系统</div>
-                <div className="text-xs font-bold text-violet-600/90">老王讲AI · AI实战圈</div>
+                <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold text-violet-600/90">
+                  <span>老王讲AI · AI实战圈</span>
+                  <span className="text-slate-300" aria-hidden="true">·</span>
+                  <a
+                    href="https://www.laowang.wang/?from=kb_local"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-0.5 underline decoration-violet-300 underline-offset-2"
+                  >
+                    <span>laowang.wang</span>
+                    <ExternalLink size={11} aria-hidden="true" />
+                  </a>
+                </div>
               </div>
             </div>
           </div>

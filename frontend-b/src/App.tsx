@@ -39,7 +39,7 @@ const LOCAL_WORKSPACE_USER_ID = 'default_user';
 // This wrapper handles the global workflow step state since it spans across routes
 export default function App() {
   const [workflowStep, setWorkflowStep] = useState(1);
-  const authRequired = shouldRequireAuth();
+  const [authRequired, setAuthRequired] = useState(() => shouldRequireAuth());
   const [authChecked, setAuthChecked] = useState(!authRequired);
   const [authCheckFailed, setAuthCheckFailed] = useState(false);
   const [authUser, setAuthUser] = useState<AuthUser | null>(
@@ -110,6 +110,15 @@ export default function App() {
       // recovery key and the backend's effective identity cannot diverge.
       const response = await getMe({ timeoutMs: 5000 });
       if (requestId !== localIdentityRequestRef.current) return;
+      if (response.auth_required === true && !response.authenticated) {
+        setApiUserId('');
+        authUserIdRef.current = '';
+        clearAuthSession();
+        setAuthUser(null);
+        setLegalAcceptanceForced(false);
+        setAuthRequired(true);
+        return;
+      }
       const resolvedUser = response.authenticated && response.user
         ? response.user
         : createLocalWorkspaceUser();
@@ -158,6 +167,14 @@ export default function App() {
         authUserIdRef.current = currentAuthUserId(response.user);
         setAuthUser(response.user);
         setLegalAcceptanceForced(false);
+      } else if (response.auth_required === false) {
+        const fallbackUser = createLocalWorkspaceUser();
+        setApiUserId(LOCAL_WORKSPACE_USER_ID);
+        authUserIdRef.current = LOCAL_WORKSPACE_USER_ID;
+        setAuthUser(fallbackUser);
+        setLegalAcceptanceForced(false);
+        setLocalIdentityReady(true);
+        setAuthRequired(false);
       } else {
         const previousUserId = authUserIdRef.current.trim();
         if (previousUserId) clearUser(previousUserId);
@@ -184,20 +201,22 @@ export default function App() {
   }, [checkAuthSession]);
 
   useEffect(() => {
-    if (!authRequired) return;
     const handleAuthInvalid = () => {
       const currentUserId = authUserIdRef.current.trim();
-      if (currentUserId) clearUser(currentUserId);
+      if (currentUserId && currentUserId !== LOCAL_WORKSPACE_USER_ID) clearUser(currentUserId);
+      setApiUserId('');
       authUserIdRef.current = '';
       clearAuthSession();
+      setAuthRequired(true);
       setAuthUser(null);
       setAuthCheckFailed(false);
       setLegalAcceptanceForced(false);
       setAuthChecked(true);
+      setLocalIdentityReady(true);
     };
     window.addEventListener(AUTH_INVALID_EVENT, handleAuthInvalid);
     return () => window.removeEventListener(AUTH_INVALID_EVENT, handleAuthInvalid);
-  }, [authRequired]);
+  }, []);
 
   useEffect(() => {
     const handleLegalAcceptanceRequired = () => {

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { ArrowLeft, FileText, KeyRound, LogOut, Menu, UserCircle, X } from 'lucide-react'
+import { ArrowLeft, ExternalLink, FileText, KeyRound, LogOut, Menu, UserCircle, X } from 'lucide-react'
 import { Link, useLocation, useNavigate, useSearchParams, type Location } from 'react-router-dom'
 
 import { changePassword, type AuthUser } from '../../api/auth'
@@ -137,21 +137,41 @@ export default function TopBar({ authUser, onLogout }: TopBarProps) {
       className="sticky top-0 z-50 flex h-16 shrink-0 items-center justify-center border-b border-slate-200/60 bg-white/75 px-3 backdrop-blur-2xl transition-all duration-300 sm:h-[72px] sm:px-6 lg:px-8"
     >
       <div className="grid h-full w-full max-w-[1400px] grid-cols-[minmax(0,1fr)_auto] items-center gap-3 xl:grid-cols-[minmax(180px,1fr)_auto_minmax(180px,1fr)] xl:gap-5">
-        <Link
-          to="/home"
-          aria-label={`${productBrand} 首页`}
-          className="group flex min-w-0 items-center justify-self-start rounded-xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-violet-200"
-        >
-          <img
-            src={kbLogo}
-            alt=""
-            className="h-9 w-9 shrink-0 rounded-xl object-contain shadow-lg shadow-violet-500/20 transition-transform group-hover:scale-105"
-          />
+        <div className="flex min-w-0 items-center justify-self-start">
+          <Link
+            to="/home"
+            aria-label={`${productBrand} 首页`}
+            className="group shrink-0 rounded-xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-violet-200"
+          >
+            <img
+              src={kbLogo}
+              alt=""
+              className="h-9 w-9 shrink-0 rounded-xl object-contain shadow-lg shadow-violet-500/20 transition-transform group-hover:scale-105"
+            />
+          </Link>
           <div className="ml-3 hidden min-w-0 sm:block">
-            <div className="truncate text-[17px] font-black leading-tight tracking-wide text-slate-800">{productBrand}</div>
-            <div className="mt-0.5 truncate text-[10.5px] font-bold tracking-wider text-violet-600/85">老王讲AI · AI实战圈</div>
+            <Link
+              to="/home"
+              className="block truncate text-[17px] font-black leading-tight tracking-wide text-slate-800 transition hover:text-violet-700 focus-visible:outline-none"
+            >
+              {productBrand}
+            </Link>
+            <div className="mt-0.5 flex items-center gap-1 truncate text-[10.5px] font-bold tracking-wider text-violet-600/85">
+              <Link to="/home" className="truncate hover:text-violet-700">老王讲AI · AI实战圈</Link>
+              <span className="text-slate-300" aria-hidden="true">·</span>
+              <a
+                href="https://www.laowang.wang/?from=kb_local"
+                target="_blank"
+                rel="noopener noreferrer"
+                title="访问老王讲AI官方网站 (https://www.laowang.wang)"
+                className="inline-flex shrink-0 items-center gap-0.5 text-violet-600 underline decoration-violet-300/80 underline-offset-2 transition hover:text-violet-800"
+              >
+                <span>laowang.wang</span>
+                <ExternalLink size={10} aria-hidden="true" />
+              </a>
+            </div>
           </div>
-        </Link>
+        </div>
 
         <NavTabs tabs={tabs} location={location} />
 
@@ -239,6 +259,16 @@ export default function TopBar({ authUser, onLogout }: TopBarProps) {
                   <UserCircle size={17} className="shrink-0 text-violet-600" aria-hidden="true" />
                   <span className="max-w-40 truncate">{authUser.username}</span>
                 </div>
+                <a
+                  href="https://www.laowang.wang/?from=kb_local"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="inline-flex h-10 items-center gap-1.5 rounded-xl px-3 text-sm font-bold text-violet-600 transition hover:bg-violet-50 hover:text-violet-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-violet-200"
+                >
+                  <span>官网 laowang.wang</span>
+                  <ExternalLink size={15} aria-hidden="true" />
+                </a>
                 <Link
                   to="/legal/terms"
                   onClick={() => setMobileMenuOpen(false)}

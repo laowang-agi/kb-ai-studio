@@ -88,6 +88,7 @@ export type AuthSessionResponse = {
 export type AuthMeResponse = {
   authenticated: boolean
   user: AuthUser | null
+  auth_required?: boolean
 }
 
 export type AuthSessionItem = {

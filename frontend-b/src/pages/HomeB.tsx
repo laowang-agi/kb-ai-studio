@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { 
-  Home, Users, Mic2, Settings, Plus, Play, MoreVertical, Upload, Wand2, Type, Video, Scissors, Type as TypeIcon, Music, Hash, Send, Search, Bell, Globe, User, Crown, CheckCircle, Loader2, PlayCircle, ArrowRight, Sparkles, LayoutTemplate
+  Home, Users, Mic2, Settings, Plus, Play, MoreVertical, Upload, Wand2, Type, Video, Scissors, Type as TypeIcon, Music, Hash, Send, Search, Bell, Globe, User, Crown, CheckCircle, Loader2, PlayCircle, ArrowRight, Sparkles, LayoutTemplate, ExternalLink
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { formatVideoDuration, getProjectsSummary, hasPlayableProjectVideo, resolveProjectCoverUrl, resolveProjectFinalVideoUrl, type ProjectSummary } from '../api/works';
@@ -189,9 +189,19 @@ export default function HomeB({
       
       {/* 巨型英雄宣告区域 */}
       <div className="text-center mb-6 pt-6 animate-fade-in-up">
-        <div className="inline-flex items-center justify-center px-4 py-1.5 rounded-full bg-violet-100 border border-violet-200 text-violet-700 text-sm font-bold mb-6 shadow-sm">
-          <Sparkles size={16} className="mr-2" /> 老王讲AI · AI实战圈
-        </div>
+        <a
+          href="https://www.laowang.wang/?from=kb_local"
+          target="_blank"
+          rel="noopener noreferrer"
+          title="访问老王讲AI官方网站 (https://www.laowang.wang)"
+          className="inline-flex items-center justify-center gap-1.5 px-4 py-1.5 rounded-full bg-violet-100 border border-violet-200 text-violet-700 text-sm font-bold mb-6 shadow-sm transition hover:bg-violet-200/75 hover:border-violet-300"
+        >
+          <Sparkles size={16} className="mr-0.5" />
+          <span>老王讲AI · AI实战圈</span>
+          <span className="text-violet-400" aria-hidden="true">·</span>
+          <span className="underline decoration-violet-400/75 underline-offset-2">laowang.wang</span>
+          <ExternalLink size={13} aria-hidden="true" />
+        </a>
         <h1 className="text-[64px] md:text-[80px] font-extrabold mb-6 tracking-tight text-slate-900 leading-[1.1] drop-shadow-sm">
           一句话生成<br/><span className="gradient-text">专属爆款口播</span>
         </h1>
@@ -442,8 +452,18 @@ export default function HomeB({
           </span>
           开启全自动口播创作
         </h2>
-        <p className="mb-10 text-sm font-bold tracking-wide text-slate-400">
-          老王讲AI · AI实战圈
+        <p className="mb-10 flex flex-wrap items-center justify-center gap-2 text-sm font-bold tracking-wide text-slate-400">
+          <span>老王讲AI · AI实战圈</span>
+          <span aria-hidden="true">·</span>
+          <a
+            href="https://www.laowang.wang/?from=kb_local"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 text-violet-600/90 underline decoration-violet-300 underline-offset-2 transition hover:text-violet-700"
+          >
+            <span>官方网站 laowang.wang</span>
+            <ExternalLink size={13} aria-hidden="true" />
+          </a>
         </p>
         <button 
           onClick={() => { navigate('/creation'); setWorkflowStep(1); }} 

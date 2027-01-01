@@ -249,9 +249,14 @@ export default function MobileAppShell({ user, children }: MobileAppShellProps) 
                 aria-hidden="true"
               />
               <span className="truncate">KB 口播</span>
-              <span className="shrink-0 rounded-full bg-violet-50 px-2 py-0.5 text-[10px] font-semibold text-violet-700">
-                老王讲AI · AI实战圈
-              </span>
+              <a
+                href="https://www.laowang.wang/?from=kb_local"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="shrink-0 rounded-full bg-violet-50 px-2 py-0.5 text-[10px] font-semibold text-violet-700"
+              >
+                老王讲AI · laowang.wang
+              </a>
             </>
           ) : getRouteTitle(pathname)}
           titleTone={home ? 'brand' : 'default'}

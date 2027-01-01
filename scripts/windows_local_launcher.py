@@ -1127,9 +1127,45 @@ def main() -> None:
     args = parser.parse_args()
 
     base_env = dict(os.environ)
-    if not (PHYSICAL_APP_ROOT / ".env").is_file() and (PHYSICAL_APP_ROOT / ".env.example").is_file():
-        shutil.copy2(PHYSICAL_APP_ROOT / ".env.example", PHYSICAL_APP_ROOT / ".env")
-    load_dotenv_into(base_env, PHYSICAL_APP_ROOT / ".env")
+    import re
+
+    env_file = PHYSICAL_APP_ROOT / ".env"
+    env_example_file = PHYSICAL_APP_ROOT / ".env.example"
+    cloud_autopublish_comment = "# 服务端网页版默认关闭服务器直接自动发布"
+    win_autopublish_comment = "# Windows 本地版默认开启本机网页扫码与自动发布"
+    if not env_file.is_file() and env_example_file.is_file():
+        tpl_text = env_example_file.read_text(encoding="utf-8")
+        tpl_text = re.sub(
+            r"(?m)^# 服务端网页版默认关闭服务器直接自动发布.*$",
+            win_autopublish_comment,
+            tpl_text,
+        )
+        tpl_text = re.sub(
+            r"(?m)^APP_ENABLE_AUTO_PUBLISH\s*=\s*false\s*$",
+            "APP_ENABLE_AUTO_PUBLISH=true",
+            tpl_text,
+        )
+        env_file.write_text(tpl_text, encoding="utf-8")
+    elif env_file.is_file():
+        try:
+            cur_env_text = env_file.read_text(encoding="utf-8")
+            if cloud_autopublish_comment in cur_env_text and re.search(
+                r"(?m)^APP_ENABLE_AUTO_PUBLISH\s*=\s*false\s*$", cur_env_text
+            ):
+                fixed_env_text = re.sub(
+                    r"(?m)^# 服务端网页版默认关闭服务器直接自动发布.*$",
+                    win_autopublish_comment,
+                    cur_env_text,
+                )
+                fixed_env_text = re.sub(
+                    r"(?m)^APP_ENABLE_AUTO_PUBLISH\s*=\s*false\s*$",
+                    "APP_ENABLE_AUTO_PUBLISH=true",
+                    fixed_env_text,
+                )
+                env_file.write_text(fixed_env_text, encoding="utf-8")
+        except OSError:
+            pass
+    load_dotenv_into(base_env, env_file)
 
     # Wire internal junctions on physical root, then map pure-ASCII runtime alias if path has Chinese/deep nesting
     phys_paths = wire_offline_directories(PHYSICAL_APP_ROOT, base_env)
@@ -1272,7 +1308,7 @@ def main() -> None:
     portable_desktop_exe = APP_ROOT / "desktop-app" / "KB-口播系统.exe"
     print("\n============================================================", flush=True)
     print("  ✅ KB 全自动智能口播系统 (Windows 本地全离线版) 已启动！", flush=True)
-    print("  原创出品：老王讲AI · AI实战圈", flush=True)
+    print("  原创出品：老王讲AI · AI实战圈   官方网站：https://www.laowang.wang", flush=True)
     print("------------------------------------------------------------", flush=True)
     print(f"  👉 本机网页访问地址 : {local_url}", flush=True)
     if lan_ip and lan_ip != "127.0.0.1":
